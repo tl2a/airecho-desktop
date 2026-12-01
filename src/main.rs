@@ -25,6 +25,8 @@ mod transfers;
 mod macos_bundle;
 #[cfg(target_os = "windows")]
 mod windows_bundle;
+#[cfg(target_os = "windows")]
+mod windows_instance;
 #[cfg(target_os = "macos")]
 mod macos_services;
 
@@ -60,6 +62,16 @@ const ACTION_SEND_FILES: &str = "send-files";
 const RELAY_MODES: [&str; 3] = ["local", "own-relay", "public-relay"];
 
 fn main() -> gtk4::glib::ExitCode {
+    #[cfg(target_os = "windows")]
+    let instance = match windows_instance::start_or_forward(std::env::args_os().skip(1)) {
+        Ok(windows_instance::Startup::Primary(instance)) => instance,
+        Ok(windows_instance::Startup::Forwarded) => return glib::ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("[windows] failed to hand off to the running AirEcho instance: {error}");
+            return glib::ExitCode::FAILURE;
+        }
+    };
+
     #[cfg(target_os = "linux")]
     configure_gnome_wayland_backend();
 
@@ -82,6 +94,25 @@ fn main() -> gtk4::glib::ExitCode {
     {
         let transfers = transfers.clone();
         app.connect_startup(move |app| setup_app(app, &transfers));
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let requests = instance.requests.clone();
+        let transfers = transfers.clone();
+        app.connect_startup(move |app| {
+            let requests = requests.clone();
+            let transfers = transfers.clone();
+            let app = app.clone();
+            glib::spawn_future_local(async move {
+                while let Ok(files) = requests.recv().await {
+                    if files.is_empty() {
+                        app.activate();
+                    } else {
+                        transfers.send_files(files);
+                    }
+                }
+            });
+        });
     }
     {
         let transfers = transfers.clone();

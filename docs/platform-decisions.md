@@ -213,6 +213,15 @@ bundle GTK's runtime DLLs and data, install per-user, and add an Explorer static
 files and folders. `croc.exe` remains external. On Windows 11 the static verb may appear
 under *Show more options*.
 
+**Notifications.** Windows sends native toast notifications through `notify-rust` with the
+same AppUserModelID as the Start Menu shortcut. GIO's `GApplication` notification API is
+not used on Windows.
+
+**Single instance and Explorer handoff.** Windows does not provide the D-Bus forwarding
+that GApplication uses on Linux. A per-session mutex elects the primary process; later
+launches forward file paths (or an activate request) over a local named pipe. The primary
+process sends forwarded files through the same transfer queue as other file-open requests.
+
 ## Release packaging
 
 Details: [releasing.md](releasing.md).

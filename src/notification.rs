@@ -1,21 +1,21 @@
 //! System notifications.
 //!
-//! - **Linux/BSD:** `gio::Notification`, the GNOME-native API; clicking a notification
+//! - **Linux:** `gio::Notification`, the GNOME-native API; clicking a notification
 //!   runs `app.show-window`. GNOME Shell only shows them for an installed `.desktop` file
 //!   (`dev-install.sh` installs one for development).
 //! - **macOS:** `notify-rust` with Apple's `UNUserNotificationCenter` (feature
 //!   `preview-macos-un`) — GLib has no macOS notification backend. Requires running from
 //!   an `.app` bundle with AirEcho's bundle id; [`init`] asks for permission, which also
 //!   lists AirEcho in System Settings → Notifications. Clicking one does nothing yet.
-//! - **Windows:** the process and Start Menu shortcut share AirEcho's AppUserModelID, and
-//!   GIO notifications include the themed AirEcho icon.
+//! - **Windows:** `notify-rust` sends native toast notifications using the AppUserModelID
+//!   registered on AirEcho's Start Menu shortcut.
 //!
 //! Texts are never put in a notification — they can appear on the lock screen.
 
 use adw::Application;
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
 use adw::prelude::*;
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
 use gtk4::gio;
 #[cfg(target_os = "macos")]
 use gtk4::glib;
@@ -52,13 +52,25 @@ pub fn send_files_received(app: &Application, message: &str) {
     send(app, FILE_ID, "Files Received", message);
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "linux")]
 fn send(app: &Application, id: &str, title: &str, body: &str) {
     let notification = gio::Notification::new(title);
     notification.set_body(Some(body));
     notification.set_icon(&gio::ThemedIcon::new(crate::APP_ID));
     notification.set_default_action(&format!("app.{}", crate::tray::ACTION_SHOW_WINDOW));
     app.send_notification(Some(id), &notification);
+}
+
+#[cfg(target_os = "windows")]
+fn send(_app: &Application, _id: &str, title: &str, body: &str) {
+    if let Err(error) = notify_rust::Notification::new()
+        .summary(title)
+        .body(body)
+        .app_id(crate::APP_ID)
+        .show()
+    {
+        eprintln!("[notification] failed to show Windows toast: {error}");
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -98,8 +110,8 @@ pub fn init() {
     });
 }
 
-/// Linux: nothing to set up — permission is implied by the installed .desktop file.
-#[cfg(not(target_os = "macos"))]
+/// Linux and Windows: no separate notification permission setup is needed.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 pub fn init() {}
 
 #[cfg(target_os = "macos")]
