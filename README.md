@@ -159,6 +159,16 @@ $env:AR = "$msys\bin\ar.exe"
 cargo build
 ```
 
+To build and test the complete x86_64 installer locally (requires MSYS2 UCRT64 and Inno
+Setup 6), run this from the repository root in PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\build-windows-installer.ps1
+```
+
+The script builds the app, bundles its GTK runtime, runs a startup smoke test, and creates
+`dist\AirEcho_Desktop-<version>-x86_64-setup.exe`.
+
 To keep these settings for future PowerShell windows, run this once (adjust `$msys` if
 MSYS2 is installed elsewhere):
 
