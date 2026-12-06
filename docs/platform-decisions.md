@@ -218,9 +218,14 @@ same AppUserModelID as the Start Menu shortcut. GIO's `GApplication` notificatio
 not used on Windows.
 
 **Single instance and Explorer handoff.** Windows does not provide the D-Bus forwarding
-that GApplication uses on Linux. A per-session mutex elects the primary process; later
-launches forward file paths (or an activate request) over a local named pipe. The primary
-process sends forwarded files through the same transfer queue as other file-open requests.
+that GApplication uses on Linux. The Explorer verb uses the `Document` selection model and
+passes each selected path with `%1`; a per-session mutex elects the primary process, and
+subsequent launches forward their file paths over a local named pipe. The primary process
+sends forwarded files through the same transfer queue as other file-open requests.
+
+**Croc paths.** Rust canonical paths on Windows include the `\\?\` extended-length prefix.
+Croc can list such files but fails to read their contents, so `croc_names::prepare` removes
+the prefix from drive-letter and UNC paths before sending.
 
 ## Release packaging
 

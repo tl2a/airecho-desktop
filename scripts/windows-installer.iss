@@ -55,8 +55,8 @@ Name: "{autodesktop}\AirEcho"; Filename: "{app}\AirEcho.exe"; AppUserModelID: "i
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\AllFilesystemObjects\shell\AirEcho.Send"; ValueType: string; ValueName: ""; ValueData: "Send with AirEcho"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\AllFilesystemObjects\shell\AirEcho.Send"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\AirEcho.exe,0"
-Root: HKCU; Subkey: "Software\Classes\AllFilesystemObjects\shell\AirEcho.Send"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Player"
-Root: HKCU; Subkey: "Software\Classes\AllFilesystemObjects\shell\AirEcho.Send\command"; ValueType: string; ValueName: ""; ValueData: """{app}\AirEcho.exe"" %*"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\AllFilesystemObjects\shell\AirEcho.Send"; ValueType: string; ValueName: "MultiSelectModel"; ValueData: "Document"
+Root: HKCU; Subkey: "Software\Classes\AllFilesystemObjects\shell\AirEcho.Send\command"; ValueType: string; ValueName: ""; ValueData: """{app}\AirEcho.exe"" ""%1"""; Flags: uninsdeletekey
 
 [Run]
 Filename: "{app}\AirEcho.exe"; Description: "Launch AirEcho"; Flags: postinstall nowait skipifsilent

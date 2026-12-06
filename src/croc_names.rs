@@ -57,8 +57,10 @@ pub fn prepare(files: &[PathBuf], work_dir: &Path) -> io::Result<Prepared> {
     remove_stale_staging(work_dir);
 
     // A selected symlink means its target (croc would send the link itself)
-    let files: Vec<PathBuf> =
-        files.iter().map(|f| fs::canonicalize(f).unwrap_or_else(|_| f.clone())).collect();
+    let files: Vec<PathBuf> = files
+        .iter()
+        .map(|f| path_for_croc(fs::canonicalize(f).unwrap_or_else(|_| f.clone())))
+        .collect();
     let names: Vec<OsString> =
         files.iter().map(|f| f.file_name().map(OsString::from).unwrap_or_default()).collect();
     let finals = assign_names(&names);
@@ -84,6 +86,32 @@ pub fn prepare(files: &[PathBuf], work_dir: &Path) -> io::Result<Prepared> {
         prepared.paths.push(dst);
     }
     Ok(prepared)
+}
+
+#[cfg(windows)]
+fn path_for_croc(path: PathBuf) -> PathBuf {
+    let Some(value) = path.to_str() else {
+        return path;
+    };
+    if let Some(rest) = value.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    if let Some(rest) = value.strip_prefix(r"\\?\") {
+        let bytes = rest.as_bytes();
+        if bytes.len() >= 3
+            && bytes[0].is_ascii_alphabetic()
+            && bytes[1] == b':'
+            && matches!(bytes[2], b'\\' | b'/')
+        {
+            return PathBuf::from(rest);
+        }
+    }
+    path
+}
+
+#[cfg(not(windows))]
+fn path_for_croc(path: PathBuf) -> PathBuf {
+    path
 }
 
 /// `name` as croc accepts it, or `None` for a name croc refuses anywhere in a transfer.
@@ -329,6 +357,21 @@ mod tests {
             assign_names(&names),
             [Some("a-b (2).txt".into()), Some("a-b.txt".into()), Some("A.txt".into()), Some("a (2).txt".into()), None]
         );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn removes_verbatim_prefix_from_croc_paths() {
+        assert_eq!(
+            path_for_croc(PathBuf::from(r"\\?\C:\Users\me\file.txt")),
+            PathBuf::from(r"C:\Users\me\file.txt")
+        );
+        assert_eq!(
+            path_for_croc(PathBuf::from(r"\\?\UNC\server\share\file.txt")),
+            PathBuf::from(r"\\server\share\file.txt")
+        );
+        let volume = PathBuf::from(r"\\?\Volume{1234}\file.txt");
+        assert_eq!(path_for_croc(volume.clone()), volume);
     }
 
     #[test]
