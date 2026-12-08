@@ -1,10 +1,11 @@
 # Development
 
-Setting up, running, debugging and testing AirEcho on Linux and macOS.
+Setting up, running, debugging and testing AirEcho on Linux, macOS, and Windows.
 
 - [Toolchain and system libraries](#toolchain-and-system-libraries)
 - [Linux](#linux)
 - [macOS](#macos)
+- [Windows](#windows)
 - [How a build works](#how-a-build-works)
 - [Debugging](#debugging)
 - [Tests](#tests)
@@ -133,6 +134,34 @@ Running `target/debug/airecho` directly still works — AirEcho just logs that i
 not in a bundle and skips notifications. Test binaries (`cargo test`) pass through the
 runner unchanged.
 
+## Windows
+
+Windows development builds are supported with MSYS2-provided GTK and libadwaita. Use the
+matching MSYS2 environment for your target architecture:
+
+- **x86_64:** MSYS2 UCRT64 and the `x86_64-pc-windows-gnu` Rust target.
+- **ARM64:** a native Windows ARM64 environment with MSYS2 CLANGARM64 and the
+  `aarch64-pc-windows-gnullvm` Rust target.
+
+Install GTK 4, libadwaita, Blueprint, GLib resource tools, `pkg-config`, and the Adwaita icon
+theme from that environment. Detailed package commands and PowerShell environment setup are
+in the [README's Windows build instructions](../README.md#windows).
+
+Keep the matching MSYS2 `bin` directory on `PATH` when building and running so that
+`pkg-config` and GTK runtime DLLs are found. Then use:
+
+```powershell
+cargo build
+cargo run
+cargo test
+```
+
+Install `croc.exe` separately and add it to `PATH` to test transfers. Windows development
+builds do not install the packaged File Explorer context-menu action; that action is added by
+the release installer. To build and smoke-test the x86_64 installer locally, use
+[`scripts/build-windows-installer.ps1`](../scripts/build-windows-installer.ps1) with Inno
+Setup 6 installed. The README describes its prerequisites and command.
+
 ## How a build works
 
 ```
@@ -153,6 +182,14 @@ also installs the `.desktop` file.
 
 ```sh
 AIRECHO_DEBUG=1 cargo run
+```
+
+In PowerShell (Windows):
+
+```powershell
+$env:AIRECHO_DEBUG = "1"
+cargo run
+Remove-Item Env:AIRECHO_DEBUG
 ```
 
 logs every croc run:
@@ -189,6 +226,8 @@ doesn't see its own discovery broadcast. Test it with two devices on the same ne
 | Symptom | Cause / fix |
 |---|---|
 | Crash at startup with `type '(null)'` and `handle > 0` | Two GLib copies (macOS): see [one GLib only](#macos-one-glib-only) |
+| Windows cannot find GTK DLLs when starting a development build | Add the matching MSYS2 UCRT64 or CLANGARM64 `bin` directory to `PATH` |
+| Windows `pkg-config` finds the wrong GTK installation | Build from the matching MSYS2 environment and set `PKG_CONFIG_PATH` as shown in the [README](../README.md#windows) |
 | `failed to select a version for gtk4-sys … links to the native library gtk-4` | `gtk4` and `libadwaita` crate versions don't match — bump them together (`cargo info libadwaita@<ver>` lists its `gtk` version) |
 | Icons missing | Install the Adwaita icon theme |
 | Nothing received in Local mode, log shows `found no relay addresses` | Neither AirEcho's multicast probe nor croc's own discovery found the sender — set **Sender IP** in Advanced |
