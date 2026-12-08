@@ -3,6 +3,9 @@
 Thanks for your interest in improving AirEcho. Contributions to bug fixes,
 documentation, testing, and new features are welcome.
 
+Please follow the project's [Code of Conduct](CODE_OF_CONDUCT.md) in all
+AirEcho project spaces.
+
 ## Before you start
 
 - For a substantial change, open an issue first to discuss the proposed approach.
@@ -13,8 +16,9 @@ documentation, testing, and new features are welcome.
 ## Development setup
 
 AirEcho is a Rust 2024 application built with GTK 4, libadwaita, Blueprint, and
-Meson. See the [README](README.md#requirements-building) for platform-specific
-package installation commands.
+Meson, developed for Linux, macOS, and Windows. See the [README](README.md#requirements-building)
+for platform-specific prerequisites and the [development guide](docs/development.md) for
+setup, run, and test instructions.
 
 You will need Rust, GTK 4.22 or newer, libadwaita 1.9 or newer,
 `blueprint-compiler`, `glib-compile-resources`, and `pkg-config`. Install croc
@@ -23,7 +27,10 @@ as well to test real transfers.
 On macOS, install the GTK stack from only one package manager. Mixing Homebrew
 and MacPorts libraries can load multiple GLib copies and cause startup failures.
 The [development guide](docs/development.md#macos-one-glib-only) explains how
-to check the linked libraries.
+to check the linked libraries. On Windows, use MSYS2 UCRT64 for x86_64 or
+CLANGARM64 on a native ARM64 system; keep its matching `bin` directory and
+`PKG_CONFIG_PATH` active while building and running. See the
+[Windows setup instructions](README.md#windows).
 
 Build and run the app with:
 
@@ -34,7 +41,8 @@ cargo run
 
 On macOS, `cargo run` uses the repository's runner to launch AirEcho from its
 application bundle. For Linux desktop integration during development, run
-`./dev-install.sh` once; see the development guide for details.
+`./dev-install.sh` once; see the development guide for details. Windows uses
+`cargo run` directly from the configured MSYS2 environment.
 
 ## Making changes
 
@@ -46,7 +54,7 @@ application bundle. For Linux desktop integration during development, run
 - Keep widget IDs in Blueprint in sync with any `builder.object("…")` lookups
   in Rust.
 - Wrap new user-visible Blueprint strings in `_()` for translation.
-- Keep Linux and macOS behavior consistent where possible. If a change affects
+- Keep Linux, macOS, and Windows behavior consistent where possible. If a change affects
   a platform-specific constraint or project decision, update the relevant
   documentation, including `docs/platform-decisions.md` when appropriate.
 - Treat transfer codes, relay passwords, clipboard contents, and received text

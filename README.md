@@ -305,6 +305,9 @@ docs/                 deeper documentation
 - [docs/platform-decisions.md](docs/platform-decisions.md) — platform constraints and the decisions taken
 - [docs/releasing.md](docs/releasing.md) — release builds (.dmg, .AppImage) and the GitHub workflow
 - [docs/gtk4-libadwaita-patterns.md](docs/gtk4-libadwaita-patterns.md) — GTK 4 / libadwaita coding patterns used here
+- [docs/privacy.md](docs/privacy.md) — what AirEcho handles and how its transfer features work
+- [SECURITY.md](SECURITY.md) — supported versions and vulnerability reporting
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — expectations for participating in the project
 
 ## License
 
