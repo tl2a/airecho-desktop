@@ -169,6 +169,38 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\build-windows-in
 The script builds the app, bundles its GTK runtime, runs a startup smoke test, and creates
 `dist\AirEcho_Desktop-<version>-x86_64-setup.exe`.
 
+To create an unsigned Store-submission MSIX locally, run the script on a Windows machine
+with the matching MSYS2 environment and Windows SDK installed:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\build-windows-msix.ps1 -Architecture x64
+```
+
+Use `-Architecture arm64` on a native Windows ARM64 machine with MSYS2 CLANGARM64. The
+matching Rust target must be installed (`x86_64-pc-windows-gnu` or
+`aarch64-pc-windows-gnullvm`). The script reads the Partner Center identity fields from
+`.env.local`; the manually triggered GitHub workflow uses repository variables instead.
+See [docs/releasing.md](docs/releasing.md) for setup and Store submission details. Once both
+architecture packages are available in `dist\msix-packages`, create the multi-architecture
+bundle with:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\bundle-windows-msix.ps1
+```
+
+To confirm the package family name (PFN) of a generated MSIX or bundle, point the
+verification script at the package file:
+
+```powershell
+$package = Get-ChildItem .\dist\msix-packages\*.msix | Select-Object -First 1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\get-windows-msix-pfn.ps1 `
+    -PackagePath $package.FullName
+```
+
+Use the path to a specific `.msix` or `.msixbundle` to check that exact package. The script
+reads its identity manifest and asks Windows to calculate the PFN; the package does not
+need to be installed.
+
 To keep these settings for future PowerShell windows, run this once (adjust `$msys` if
 MSYS2 is installed elsewhere):
 

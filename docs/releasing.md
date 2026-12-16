@@ -47,6 +47,41 @@ usual install folders (`receiver::find_croc`). The release notes say so.
 - Both Windows jobs upload their installer as a workflow artifact on every run and include
   it in new GitHub releases.
 
+### Microsoft Store MSIX bundle
+
+The separate [`windows-msix.yml`](../.github/workflows/windows-msix.yml) workflow runs only
+when manually started from *Actions → Windows MSIX bundle → Run workflow*. It builds
+architecture-specific unsigned `.msix` packages on x64 and ARM64 Windows runners, then
+combines them into `AirEcho_Desktop-<version>.msixbundle`. It does not run on push and does
+not modify or replace the existing EXE installers.
+
+Before running it, add these **repository variables** under *Settings → Secrets and
+variables → Actions → Variables* using the matching values from Partner Center:
+
+| Variable | Partner Center manifest value |
+|---|---|
+| `MSIX_IDENTITY_NAME` | Package/Identity/Name |
+| `MSIX_PUBLISHER` | Package/Identity/Publisher |
+| `MSIX_PUBLISHER_DISPLAY_NAME` | Package/Properties/PublisherDisplayName |
+
+These are package identity fields, not signing credentials. Locally,
+`scripts/build-windows-msix.ps1 -Architecture x64` (or `arm64` on a native Windows ARM64
+machine) reads the same fields from the untracked `.env.local`. After placing both
+architecture packages in `dist\msix-packages`, run `scripts/bundle-windows-msix.ps1` to
+create the multi-architecture bundle locally. Both local and CI builds need the matching
+MSYS2 GTK environment and Windows SDK `MakeAppx.exe`.
+
+To confirm the package family name (PFN) of an `.msix` package or `.msixbundle`, run
+`scripts/get-windows-msix-pfn.ps1 -PackagePath <path-to-package>` in PowerShell. It reads
+the identity manifest and uses the Windows package identity API, so the package does not
+need to be installed. The x64 and ARM64 packages should report the same PFN when built with
+the same identity.
+
+The output is unsigned for Partner Center submission; the Store signs the package after
+certification. Packages intended for sideloading or distribution outside the Store need to
+be signed separately. The current Inno installer’s File Explorer context-menu registration
+is not included in the MSIX package and needs a separate packaged-app integration.
+
 ### macOS `.dmg` — `scripts/build-macos-dmg.sh`
 
 - `AirEcho.app` with GTK, libadwaita and every library they need in
