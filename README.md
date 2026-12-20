@@ -81,14 +81,16 @@ copied text replaces older text that is still waiting. Details:
 
 ## Download
 
-Ready-made builds are on the [Releases](https://github.com/tl2a/kopico-desktop/releases)
+Ready-made builds are on the [Releases](https://github.com/tl2a/airecho-desktop/releases)
 page: a `.dmg` for macOS 15+ (Apple Silicon and Intel) and an `.AppImage` for Linux
-(ARM and x86_64; needs glibc 2.43+, e.g. Ubuntu 26.04 / Fedora 44). Windows x86_64 and
-ARM64 installers are also published; they bundle GTK and register the File Explorer
-context-menu action for the current user. Install
-[croc](https://github.com/schollz/croc) as well — AirEcho doesn't include it. The macOS app
-isn't notarized: allow it once in *System Settings → Privacy & Security*. Details and how
-releases are made: [docs/releasing.md](docs/releasing.md).
+(ARM and x86_64; needs glibc 2.43+, e.g. Ubuntu 26.04 / Fedora 44), plus `.deb` packages
+for Ubuntu 26.04+ and `.rpm` packages for Fedora 45+. The native packages use the system
+GTK/libadwaita libraries. Windows x86_64 and ARM64 installers are also published; they
+bundle GTK and register the File Explorer context-menu action for the current user.
+AirEcho doesn't include [croc](https://github.com/schollz/croc), which is required
+separately for transfers. The macOS app isn't notarized: allow it once in *System Settings
+→ Privacy & Security*. Details and how releases are made:
+[docs/releasing.md](docs/releasing.md).
 
 ## Requirements (building)
 
@@ -187,6 +189,50 @@ bundle with:
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\bundle-windows-msix.ps1
 ```
+
+For a temporary File Explorer integration with the installed Store package, run the
+install script:
+
+```powershell
+irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1 | iex
+```
+
+Remove it before uninstalling the Store package:
+
+```powershell
+irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1 | iex
+```
+
+These commands execute the downloaded scripts immediately; use them only if you trust the
+repository and its current contents. To inspect the install script first:
+
+```powershell
+$uri = "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1"
+$scriptPath = Join-Path $env:TEMP "windows-msix-context-menu.ps1"
+irm $uri | Set-Content -LiteralPath $scriptPath -Encoding UTF8
+notepad.exe $scriptPath
+```
+
+After inspection, run it without arguments:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath
+```
+
+For inspected removal, download and run the separate remove script:
+
+```powershell
+$removeScriptPath = Join-Path $env:TEMP "windows-msix-context-menu-remove.ps1"
+irm "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1" |
+    Set-Content -LiteralPath $removeScriptPath -Encoding UTF8
+notepad.exe $removeScriptPath
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $removeScriptPath
+```
+
+This opt-in registry workaround does not modify the MSIX and is not the package-managed
+context-menu extension described in [docs/releasing.md](docs/releasing.md).
+The helper uses the Store package's square logo for the menu icon and removes its per-user
+icon copy when the remove script is run.
 
 To confirm the package family name (PFN) of a generated MSIX or bundle, point the
 verification script at the package file:
@@ -300,8 +346,6 @@ The short version — each one is explained in
 - The Linux file-manager *Send with AirEcho* actions are not tested on every file manager.
 - macOS release builds would need a real Apple Developer signature instead of the ad-hoc
   development one.
-- `meson.build` still asks for GTK ≥ 4.14 / libadwaita ≥ 1.6 although the code needs
-  4.22 / 1.9.
 
 ## Project layout
 
@@ -323,7 +367,7 @@ data/icons/           app icon (SVG)
 data/linux/           File-manager integrations ("Send with AirEcho")
 scripts/macos-app.sh  builds, signs and runs AirEcho.app (macOS `cargo run` runner)
 scripts/build-*.sh    release packaging: .dmg (macOS), .AppImage (Linux)
-.github/workflows/    release workflow (builds on every push to main)
+.github/workflows/    release workflow (also builds Linux .deb and .rpm packages)
 dev-install.sh        registers the dev build for notifications (Linux and macOS)
 docs/                 deeper documentation
 ```
@@ -335,7 +379,8 @@ docs/                 deeper documentation
 - [docs/receiver.md](docs/receiver.md) — the croc receive loop and croc's behaviour it relies on
 - [docs/sending.md](docs/sending.md) — sending copied text and files, and how it fits with receiving
 - [docs/platform-decisions.md](docs/platform-decisions.md) — platform constraints and the decisions taken
-- [docs/releasing.md](docs/releasing.md) — release builds (.dmg, .AppImage) and the GitHub workflow
+- [docs/releasing.md](docs/releasing.md) — release builds (.dmg, .AppImage, .deb, .rpm) and the GitHub workflow
+- [docs/linux-package-testing.md](docs/linux-package-testing.md) — test Linux package installation in Docker or Podman containers
 - [docs/gtk4-libadwaita-patterns.md](docs/gtk4-libadwaita-patterns.md) — GTK 4 / libadwaita coding patterns used here
 - [docs/privacy.md](docs/privacy.md) — what AirEcho handles and how its transfer features work
 - [SECURITY.md](SECURITY.md) — supported versions and vulnerability reporting

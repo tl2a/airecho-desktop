@@ -76,6 +76,87 @@ jobs:
           path: dist/*.AppImage
           if-no-files-found: error
 
+  ubuntu-deb:
+    name: Ubuntu .deb (x86_64)
+    if: ${{ !endsWith(github.ref_name, '-windows-hotfix') && !endsWith(github.ref_name, '-macos-hotfix') }}
+    needs: version
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl dpkg-dev git libadwaita-1-dev \
+            libgtk-4-dev libglib2.0-bin liblzma-dev pkg-config blueprint-compiler
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v6
+        with:
+          path: |
+            /github/home/.cargo/registry
+            /github/home/.cargo/git
+            target
+          key: ubuntu-deb-x86_64-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ubuntu-deb-x86_64-cargo-
+      - name: Install cargo-deb
+        run: cargo install cargo-deb --version 3.8.0 --locked
+      - name: Build Debian package
+        run: |
+          cargo build --release --locked
+          mkdir -p dist
+          cargo deb --no-build --output "dist/AirEcho_Desktop-${VERSION}-amd64.deb"
+          dpkg-deb --info "dist/AirEcho_Desktop-${VERSION}-amd64.deb"
+          apt-get install -y --no-install-recommends "./dist/AirEcho_Desktop-${VERSION}-amd64.deb"
+          test -x /usr/bin/airecho
+          dpkg-query -W airecho
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ubuntu-amd64-deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  fedora-rpm:
+    name: Fedora .rpm (x86_64)
+    if: ${{ !endsWith(github.ref_name, '-windows-hotfix') && !endsWith(github.ref_name, '-macos-hotfix') }}
+    needs: version
+    runs-on: ubuntu-24.04
+    container: fedora:45
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Install build dependencies
+        run: dnf install -y blueprint-compiler ca-certificates gcc git gtk4-devel libadwaita-devel pkgconf-pkg-config glib2-devel
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v6
+        with:
+          path: |
+            /github/home/.cargo/registry
+            /github/home/.cargo/git
+            target
+          key: fedora-rpm-x86_64-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: fedora-rpm-x86_64-cargo-
+      - name: Install cargo-generate-rpm
+        run: cargo install cargo-generate-rpm --version 0.21.1 --locked
+      - name: Build RPM package
+        run: |
+          cargo build --release --locked
+          mkdir -p dist
+          cargo generate-rpm --output "dist/AirEcho_Desktop-${VERSION}-x86_64.rpm"
+          rpm -qp --info "dist/AirEcho_Desktop-${VERSION}-x86_64.rpm"
+          rpm -qp --requires "dist/AirEcho_Desktop-${VERSION}-x86_64.rpm"
+          dnf install -y --disablerepo='*' "./dist/AirEcho_Desktop-${VERSION}-x86_64.rpm"
+          rpm -V airecho
+          test -x /usr/bin/airecho
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fedora-x86_64-rpm
+          path: dist/*.rpm
+          if-no-files-found: error
+
   macos:
     name: macOS ${{ matrix.arch }} (dmg)
     if: ${{ !endsWith(github.ref_name, '-windows-hotfix') && !endsWith(github.ref_name, '-linux-hotfix') }}
@@ -318,7 +399,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: [version, linux, macos, windows, windows-arm64]
+    needs: [version, linux, ubuntu-deb, fedora-rpm, macos, windows, windows-arm64]
     if: ${{ !endsWith(github.ref_name, '-hotfix') && needs.version.outputs.released == 'false' }}
     runs-on: ubuntu-latest
     permissions:

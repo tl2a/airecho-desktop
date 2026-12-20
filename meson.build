@@ -1,14 +1,14 @@
 project(
   'airecho',
   'rust',
-  version: '0.6.4',
+  version: '0.6.5',
   license: 'GPL-3.0-or-later',
   meson_version: '>= 1.0',
 )
 
 # ── Dependencies ──────────────────────────────────────────────────────────────
-dependency('gtk4',       version: '>= 4.14')
-dependency('libadwaita-1', version: '>= 1.6')
+dependency('gtk4',       version: '>= 4.22')
+dependency('libadwaita-1', version: '>= 1.9')
 
 # ── Tools ─────────────────────────────────────────────────────────────────────
 fs = import('fs')
