@@ -7,8 +7,8 @@
 //!   `preview-macos-un`) — GLib has no macOS notification backend. Requires running from
 //!   an `.app` bundle with AirEcho's bundle id; [`init`] asks for permission, which also
 //!   lists AirEcho in System Settings → Notifications. Clicking one does nothing yet.
-//! - **Windows:** `notify-rust` sends native toast notifications using the AppUserModelID
-//!   registered on AirEcho's Start Menu shortcut.
+//! - **Windows:** `notify-rust` sends native toast notifications using the package AUMID
+//!   for MSIX installs or the shortcut AppUserModelID for unpackaged installs.
 //!
 //! Texts are never put in a notification — they can appear on the lock screen.
 
@@ -63,10 +63,18 @@ fn send(app: &Application, id: &str, title: &str, body: &str) {
 
 #[cfg(target_os = "windows")]
 fn send(_app: &Application, _id: &str, title: &str, body: &str) {
+    let app_id = match crate::windows_bundle::notification_app_id() {
+        Ok(app_id) => app_id,
+        Err(error) => {
+            eprintln!("[notification] failed to determine Windows app identity: error {error}");
+            return;
+        }
+    };
+
     if let Err(error) = notify_rust::Notification::new()
         .summary(title)
         .body(body)
-        .app_id(crate::APP_ID)
+        .app_id(&app_id)
         .show()
     {
         eprintln!("[notification] failed to show Windows toast: {error}");

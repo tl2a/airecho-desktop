@@ -77,6 +77,53 @@ the identity manifest and uses the Windows package identity API, so the package 
 need to be installed. The x64 and ARM64 packages should report the same PFN when built with
 the same identity.
 
+#### Temporary File Explorer integration
+
+For a temporary Store-user workaround, install the menu with:
+
+```powershell
+irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1 | iex
+```
+
+Remove the menu before uninstalling the Store package:
+
+```powershell
+irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1 | iex
+```
+
+These commands execute the downloaded script immediately; use them only if you trust the
+repository and its current contents. To inspect the install script first, download it:
+
+```powershell
+$uri = "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1"
+$scriptPath = Join-Path $env:TEMP "windows-msix-context-menu.ps1"
+irm $uri | Set-Content -LiteralPath $scriptPath -Encoding UTF8
+notepad.exe $scriptPath
+```
+
+After inspecting it, run the install script without arguments:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath
+```
+
+The remove helper can also be downloaded and inspected before running:
+
+```powershell
+$removeScriptPath = Join-Path $env:TEMP "windows-msix-context-menu-remove.ps1"
+irm "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1" |
+    Set-Content -LiteralPath $removeScriptPath -Encoding UTF8
+notepad.exe $removeScriptPath
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File $removeScriptPath
+```
+
+The helper registers the same per-user static Explorer verb as the Inno installer and
+activates the installed MSIX by its AppUserModelID. It does not change or rebuild the
+package. It uses the package's square logo for the menu icon and removes its per-user icon
+copy when unregistered. This is an opt-in registry workaround, not a package-managed
+extension; the eventual integrated solution should use the MSIX `FileExplorerContextMenus`
+extension and a COM `IExplorerCommand` handler.
+
 The output is unsigned for Partner Center submission; the Store signs the package after
 certification. Packages intended for sideloading or distribution outside the Store need to
 be signed separately. The current Inno installer’s File Explorer context-menu registration
