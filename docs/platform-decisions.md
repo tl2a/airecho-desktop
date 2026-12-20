@@ -239,6 +239,9 @@ Details: [releasing.md](releasing.md).
 - **Self-contained bundles, croc excluded.** GTK, libadwaita and their data ship inside
   the `.app`, AppImage, and Windows installers. croc stays a requirement users install
   themselves.
+- **Ubuntu/Fedora native packages.** `.deb` and `.rpm` packages use the system GTK and
+  libadwaita libraries, and declare their minimum versions. They are built on Ubuntu 26.04
+  and Fedora 45, matching the GTK 4.22 / libadwaita 1.9 crate requirements.
 - **macOS:** libraries referenced via `@rpath` (fits every library's header);
   `src/macos_bundle.rs` points GTK at the bundled data. Ad-hoc signed, not notarized.
 - **Linux:** `linuxdeploy-plugin-gtk`'s forced `GDK_BACKEND=x11` and
@@ -250,5 +253,3 @@ Details: [releasing.md](releasing.md).
   file in the user's config folder.
 - **Default receive code** is compiled in. A per-install random code would be safer, but
   only makes sense once settings are saved.
-- **`meson.build` minimum versions** (GTK ≥ 4.14, libadwaita ≥ 1.6) are below what the
-  feature flags need (4.22 / 1.9).
