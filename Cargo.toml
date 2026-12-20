@@ -2,6 +2,11 @@
 name = "airecho"
 version = "0.6.4"
 edition = "2024"
+description = "Send and receive files and text with croc"
+homepage = "https://github.com/tl2a/airecho-desktop"
+repository = "https://github.com/tl2a/airecho-desktop"
+readme = "README.md"
+license = "GPL-3.0-or-later"
 
 [dependencies]
 # libadwaita 0.9 is built against gtk4 0.11 — keep these two in lockstep.
@@ -53,3 +58,45 @@ windows-sys = { version = "0.61", features = [
 
 [build-dependencies]
 embed-resource = "3"
+
+[package.metadata.deb]
+maintainer = "AirEcho maintainers <40720310+tl2a@users.noreply.github.com>"
+copyright = "2026, AirEcho contributors"
+license-file = ["LICENSE", "0"]
+extended-description = """\
+AirEcho is a GTK 4 and libadwaita desktop application for sending and receiving files and
+text through croc. It can send selected files and clipboard text, and receive transfers
+from other croc-compatible devices.
+"""
+depends = [
+    "$auto",
+    "libgtk-4-1 (>= 4.22)",
+    "libadwaita-1-0 (>= 1.9)",
+]
+section = "net"
+priority = "optional"
+assets = [
+    ["target/release/airecho", "usr/bin/airecho", "755"],
+    ["data/in.tl2a.airEcho.desktop", "usr/share/applications/in.tl2a.airEcho.desktop", "644"],
+    ["data/icons/in.tl2a.airEcho.svg", "usr/share/icons/hicolor/scalable/apps/in.tl2a.airEcho.svg", "644"],
+    ["data/icons/in.tl2a.airEcho-status-icon-active.svg", "usr/share/icons/hicolor/scalable/status/in.tl2a.airEcho-status-icon-active.svg", "644"],
+    ["data/icons/in.tl2a.airEcho-status-icon-inactive.svg", "usr/share/icons/hicolor/scalable/status/in.tl2a.airEcho-status-icon-inactive.svg", "644"],
+    ["data/icons/airecho-status-inactive-symbolic.svg", "usr/share/icons/hicolor/scalable/status/airecho-status-inactive-symbolic.svg", "644"],
+]
+
+[package.metadata.generate-rpm]
+summary = "Send and receive files and text with croc"
+url = "https://github.com/tl2a/airecho-desktop"
+assets = [
+    { source = "target/release/airecho", dest = "/usr/bin/airecho", mode = "755" },
+    { source = "data/in.tl2a.airEcho.desktop", dest = "/usr/share/applications/in.tl2a.airEcho.desktop", mode = "644" },
+    { source = "data/icons/in.tl2a.airEcho.svg", dest = "/usr/share/icons/hicolor/scalable/apps/in.tl2a.airEcho.svg", mode = "644" },
+    { source = "data/icons/in.tl2a.airEcho-status-icon-active.svg", dest = "/usr/share/icons/hicolor/scalable/status/in.tl2a.airEcho-status-icon-active.svg", mode = "644" },
+    { source = "data/icons/in.tl2a.airEcho-status-icon-inactive.svg", dest = "/usr/share/icons/hicolor/scalable/status/in.tl2a.airEcho-status-icon-inactive.svg", mode = "644" },
+    { source = "data/icons/airecho-status-inactive-symbolic.svg", dest = "/usr/share/icons/hicolor/scalable/status/airecho-status-inactive-symbolic.svg", mode = "644" },
+    { source = "LICENSE", dest = "/usr/share/licenses/airecho/LICENSE", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+gtk4 = ">= 4.22"
+libadwaita = ">= 1.9"

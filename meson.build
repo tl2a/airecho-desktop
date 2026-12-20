@@ -7,8 +7,8 @@ project(
 )
 
 # ── Dependencies ──────────────────────────────────────────────────────────────
-dependency('gtk4',       version: '>= 4.14')
-dependency('libadwaita-1', version: '>= 1.6')
+dependency('gtk4',       version: '>= 4.22')
+dependency('libadwaita-1', version: '>= 1.9')
 
 # ── Tools ─────────────────────────────────────────────────────────────────────
 fs = import('fs')

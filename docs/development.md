@@ -11,7 +11,8 @@ Setting up, running, debugging and testing AirEcho on Linux, macOS, and Windows.
 - [Tests](#tests)
 - [Troubleshooting](#troubleshooting)
 
-Release packaging (`.dmg`, `.AppImage`) and the release workflow: [releasing.md](releasing.md).
+Release packaging (`.dmg`, `.AppImage`, `.deb`, `.rpm`) and the release workflow:
+[releasing.md](releasing.md).
 
 ## Toolchain and system libraries
 

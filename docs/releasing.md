@@ -8,6 +8,8 @@ Release binaries are built by [`.github/workflows/release.yml`](../.github/workf
 | macOS, Intel | `AirEcho_Desktop-<version>-x86_64.dmg` | `macos-15-intel` | MacPorts, `gtk4 +quartz` |
 | Linux, ARM | `AirEcho_Desktop-<version>-aarch64.AppImage` | `ubuntu-24.04-arm`, `ubuntu:26.04` container | Ubuntu 26.04 |
 | Linux, x86_64 | `AirEcho_Desktop-<version>-x86_64.AppImage` | `ubuntu-24.04`, `ubuntu:26.04` container | Ubuntu 26.04 |
+| Ubuntu, x86_64 | `AirEcho_Desktop-<version>-amd64.deb` | `ubuntu-24.04`, `ubuntu:26.04` container | Ubuntu 26.04+ |
+| Fedora, x86_64 | `AirEcho_Desktop-<version>-x86_64.rpm` | `ubuntu-24.04`, `fedora:45` container | Fedora 45+ |
 | Windows, x86_64 | `AirEcho_Desktop-<version>-x86_64-setup.exe` | `windows-2022` | MSYS2 UCRT64 |
 | Windows, ARM64 | `AirEcho_Desktop-<version>-arm64-setup.exe` | `windows-11-arm` | MSYS2 CLANGARM64 |
 
@@ -16,8 +18,8 @@ Release binaries are built by [`.github/workflows/release.yml`](../.github/workf
 1. Bump `version` in `Cargo.toml` (and `meson.build`) in your pull request.
 2. Merge it into `main`.
 
-Every push to `main` builds all six. The release `v<version>` is created only if it
-doesn't exist yet. The binaries go in with a `SHA256SUMS` file, the notes from
+Every push to `main` builds all release artifacts. The release `v<version>` is created only
+if it doesn't exist yet. The binaries go in with a `SHA256SUMS` file, the notes from
 [`.github/release-notes.md`](../.github/release-notes.md) and GitHub's generated
 changelog. Merging without a version bump still builds everything (to catch packaging
 breakage), and the files are available as artifacts on the workflow run. It can also be
@@ -27,6 +29,25 @@ started by hand (*Actions → Release → Run workflow*).
 
 **croc is not bundled.** Users install it themselves; AirEcho finds it on `PATH` and in the
 usual install folders (`receiver::find_croc`). The release notes say so.
+
+### Linux native packages
+
+- The `.deb` and `.rpm` install the executable to `/usr/bin`, the application desktop file
+  to `/usr/share/applications`, and the app/status icons to the hicolor icon theme. Cargo
+  package metadata configures both package generators; the release workflow builds with
+  `cargo-deb` and `cargo-generate-rpm`.
+- These packages use the host's GTK 4 and libadwaita instead of bundling them. The Cargo
+  feature flags require GTK ≥ 4.22 and libadwaita ≥ 1.9, so the current builds target
+  Ubuntu 26.04+ and Fedora 45+ respectively. Older releases do not provide the required
+  libraries.
+- The `.deb` declares shared-library dependencies automatically and requires the GTK and
+  libadwaita package versions above. RPM shared-library requirements are discovered during
+  package generation and minimum GTK/libadwaita package versions are also declared.
+- `croc` remains a separate prerequisite and is not required by the package manager,
+  because it is not consistently available under the same package name in both
+  distributions. AirEcho reports a clear error if it is missing.
+- For local install tests without changing the host system, see
+  [Testing Linux packages in containers](linux-package-testing.md).
 
 ### Windows installer
 
@@ -161,15 +182,30 @@ ISCC.exe /DAppVersion=0.6.0 /DAppArch=x86_64 `
 # Linux AppImage, in Docker (any host OS; the image's architecture is the AppImage's)
 docker run --rm -v "$PWD":/src -w /src -e CARGO_TARGET_DIR=/src/target/linux \
     ubuntu:26.04 scripts/build-appimage.sh --install-deps
+
+# Ubuntu .deb (run on Ubuntu/Debian with dpkg-dev installed for dependency detection)
+cargo install cargo-deb --version 3.8.0 --locked
+cargo build --release --locked
+cargo deb --no-build
+
+# Fedora .rpm
+cargo install cargo-generate-rpm --version 0.21.1 --locked
+cargo build --release --locked
+cargo generate-rpm
 ```
 
 `CARGO_TARGET_DIR` keeps the container's build apart from your own `target/`.
+The `.deb` generator uses `dpkg-shlibdeps` to discover shared-library dependencies, so build
+it on Debian/Ubuntu with `dpkg-dev` installed. RPM dependency scanning uses the Fedora RPM
+toolchain; the generated packages are also checked in their respective CI images.
 
 ### Verified locally
 
 - **x86_64 AppImage:** built in Docker and started in a clean `ubuntu:26.04` container
   without GTK or libadwaita (only the desktop baseline from the exclude list, under Xvfb).
   The window rendered with icons and styling.
+- **x86_64 RPM:** built and inspected on Fedora 45; installation testing is left to the
+  local Fedora user and CI.
 - **x86_64 `.dmg`** (MacPorts): every library loaded from the bundle (`DYLD_PRINT_LIBRARIES`),
   no GTK warnings.
 - **Not run before CI:** the Homebrew (arm64) build and the aarch64 AppImage.
