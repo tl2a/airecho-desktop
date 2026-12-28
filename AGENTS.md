@@ -87,9 +87,12 @@ Do **not** mix `gtk4::Widget` and `adw::gtk::Widget` for the same type.
 | `src/main.rs` | App entry, app actions, window + signal handlers | ✅ Yes |
 | `src/transfers.rs` | Receive/send coordination — the only place that starts/stops croc | ✅ Yes |
 | `src/sender.rs` | croc send (text, files) | ✅ Yes — see `docs/sending.md` |
+| `src/setup.rs`, `src/croc_install.rs` | First-start croc download (window, download + checksum) | ✅ Yes — see `docs/receiver.md` |
 | `src/croc_names.rs` | File names croc's receiver accepts; stages unsafe ones | ✅ Yes |
 | `src/clipboard.rs` | Clipboard write + watch | ✅ Yes |
 | `src/macos_services.rs` | macOS Finder *Send with AirEcho* | ✅ Rarely |
+| `src/macos_share.rs` | One-time Share menu page, extension on/off state (macOS) | ✅ Yes |
+| `data/macos/share-extension/` | macOS Share menu entry (sandboxed `.appex`, Objective-C) | ✅ Rarely |
 | `src/macos_bundle.rs` | Release `.app`: GTK env pointing at bundled data | ✅ Rarely — see `docs/releasing.md` |
 | `scripts/build-macos-dmg.sh`, `scripts/build-appimage.sh` | Release packaging | ✅ Yes — test locally first (`docs/releasing.md`) |
 | `.github/workflows/release.yml` | Builds dmg/AppImage on push to `main`, releases new versions | ✅ Yes |
@@ -100,6 +103,7 @@ Do **not** mix `gtk4::Widget` and `adw::gtk::Widget` for the same type.
 | `dev-install.sh` | Registers the dev build for notifications (Linux `.desktop`, macOS `.app`) | ✅ Yes |
 | `data/macos/Info.plist` | macOS bundle metadata (bundle id must equal `APP_ID`) | ✅ Yes |
 | `scripts/macos-app.sh` | Builds, signs and registers `AirEcho.app`; `cargo run` runner on macOS | ✅ Rarely |
+| `scripts/macos-share-extension.sh` | Builds and signs the Share menu `.appex` into an `AirEcho.app` | ✅ Rarely |
 | `.cargo/config.toml` | Sets that runner for macOS | ✅ Rarely |
 | `data/style.css` | App CSS, auto-loaded by `AdwApplication` | ✅ Yes |
 | `data/ui/window.blp` | Window UI layout | ✅ Yes |

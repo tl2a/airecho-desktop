@@ -86,9 +86,29 @@ The optional **Sender IP** field remains a manual override:
   rhythm is kept.
 - The sender needs a stable address (DHCP reservation) — otherwise update the field.
 
+## Getting croc
+
+If no croc is found at startup, a welcome window (`src/setup.rs`) offers to download it.
+Nothing else runs until then: no main window, tray icon, clipboard watching or receiving.
+*Cancel* and the close button quit the app. Files sent to AirEcho meanwhile are kept and sent
+once setup is done.
+
+`src/croc_install.rs` follows <https://github.com/schollz/croc/releases/latest> to the newest
+tag, downloads the archive for the platform, compares its SHA-256 with the release's
+checksums file, runs `croc --version`, and moves croc into AirEcho's data folder:
+
+| | Folder |
+|---|---|
+| Linux | `~/.local/share/in.tl2a.airEcho/bin` |
+| macOS | `~/Library/Application Support/in.tl2a.airEcho/bin` |
+| Windows | `%LOCALAPPDATA%\in.tl2a.airEcho\bin` |
+
+The downloaded croc is preferred over an installed one and isn't updated automatically.
+Delete it and restart AirEcho to get the latest version (or use the installed croc).
+
 ## Lifecycle and safety
 
-- croc is located on `PATH`, then in `/usr/local/bin`, `/opt/homebrew/bin`,
+- croc is AirEcho's own download if there is one, else located on `PATH`, then in `/usr/local/bin`, `/opt/homebrew/bin`,
   `/opt/local/bin`, `/usr/bin`, `~/.local/bin`, `~/go/bin` — apps started from Finder or a
   desktop launcher get a minimal `PATH`.
 - Both pipes are drained by their own threads, so croc can never block on a full pipe.

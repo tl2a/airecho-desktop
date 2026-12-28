@@ -27,8 +27,9 @@ started by hand (*Actions → Release → Run workflow*).
 
 ## What's in a release
 
-**croc is not bundled.** Users install it themselves; AirEcho finds it on `PATH` and in the
-usual install folders (`receiver::find_croc`). The release notes say so.
+**croc is not bundled.** AirEcho uses an installed croc if it finds one
+(`receiver::find_croc`), and otherwise downloads the latest release on first start
+(`src/croc_install.rs`, [receiver.md](receiver.md#getting-croc)).
 
 ### Linux native packages
 
@@ -43,9 +44,8 @@ usual install folders (`receiver::find_croc`). The release notes say so.
 - The `.deb` declares shared-library dependencies automatically and requires the GTK and
   libadwaita package versions above. RPM shared-library requirements are discovered during
   package generation and minimum GTK/libadwaita package versions are also declared.
-- `croc` remains a separate prerequisite and is not required by the package manager,
-  because it is not consistently available under the same package name in both
-  distributions. AirEcho reports a clear error if it is missing.
+- `croc` is not a package dependency, because it is not consistently available under the
+  same package name in both distributions. AirEcho downloads it on first start if missing.
 - For local install tests without changing the host system, see
   [Testing Linux packages in containers](linux-package-testing.md).
 
@@ -64,7 +64,7 @@ usual install folders (`receiver::find_croc`). The release notes say so.
   associate toast notifications with AirEcho and its executable icon.
 - Windows builds use the GUI subsystem and suppress console windows for background `croc`
   processes.
-- `croc.exe` remains a separate prerequisite and is not bundled.
+- `croc.exe` is not bundled; AirEcho downloads it on first start if it is missing.
 - Both Windows jobs upload their installer as a workflow artifact on every run and include
   it in new GitHub releases.
 
@@ -172,6 +172,10 @@ is not included in the MSIX package and needs a separate packaged-app integratio
   bundle's `Info.plist`. Launch Services registers the app on first launch; if the Service
   does not appear afterward, check System Settings → Keyboard → Keyboard Shortcuts → Services
   → Files and Folders.
+- The Share menu entry is `Contents/PlugIns/ShareExtension.appex`, built and signed by
+  `scripts/macos-share-extension.sh` before the app itself is signed. Don't sign the app with
+  `codesign --deep --force`: that drops the extension's sandbox entitlement and macOS won't
+  load it. Users enable it in System Settings → General → Login Items & Extensions → Sharing.
 - **Minimum macOS** = the build machine's major version (`LSMinimumSystemVersion` is set
   from `sw_vers`): Homebrew bottles and MacPorts builds target the OS they're built on. On
   the `macos-15` runners that's macOS 15.

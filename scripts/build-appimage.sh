@@ -8,7 +8,7 @@
 #   docker run --rm -v "$PWD":/src -w /src ubuntu:26.04 scripts/build-appimage.sh --install-deps
 #
 # The AppImage bundles GTK, libadwaita and their data (GSettings schemas, pixbuf loaders,
-# Adwaita icons). It does NOT bundle croc — users install croc themselves. It runs on
+# Adwaita icons). It does NOT bundle croc — the app downloads it on first start. It runs on
 # distributions whose glibc is at least the build system's (Ubuntu 26.04: 2.43).
 
 set -euo pipefail

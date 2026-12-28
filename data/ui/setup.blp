@@ -1,0 +1,74 @@
+using Gtk 4.0;
+using Adw 1;
+
+// First start without croc: AirEcho can't do anything until it is downloaded.
+// Cancel and the close button both quit the app (src/setup.rs).
+Adw.ApplicationWindow setup_window {
+  title: _("AirEcho");
+  icon-name: "in.tl2a.airEcho";
+  default-width: 480;
+  default-height: 560;
+  width-request: 360;
+  height-request: 294;
+
+  content: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-title: false;
+    }
+
+    content: Adw.StatusPage {
+      icon-name: "in.tl2a.airEcho";
+      title: _("Welcome to AirEcho");
+      description: _("AirEcho uses croc, a free and open-source tool, to send and receive files and text. It will be downloaded from GitHub (about 13 MB) for AirEcho to use.");
+
+      child: Adw.Clamp {
+        maximum-size: 320;
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 24;
+
+          Gtk.ProgressBar progress_bar {
+            show-text: true;
+            visible: false;
+          }
+
+          Gtk.Label error_label {
+            wrap: true;
+            wrap-mode: word_char;
+            justify: center;
+            visible: false;
+
+            styles [
+              "error",
+            ]
+          }
+
+          Gtk.Box {
+            orientation: vertical;
+            spacing: 12;
+            halign: center;
+
+            Gtk.Button download_button {
+              label: _("Download and Continue");
+
+              styles [
+                "pill",
+                "suggested-action",
+              ]
+            }
+
+            Gtk.Button cancel_button {
+              label: _("Cancel");
+
+              styles [
+                "pill",
+              ]
+            }
+          }
+        }
+      };
+    };
+  };
+}

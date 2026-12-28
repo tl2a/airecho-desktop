@@ -27,7 +27,8 @@ GTK runtime and add *Send with AirEcho* to File Explorer.
 - **Text** (`croc send --text …`) is copied to the clipboard.
 - **Sends what you copy.** Copy text anywhere and AirEcho sends it (switch off in Advanced →
   *Send Copied Text*). Copies that password managers mark as private are never sent.
-- **Sends files** from the right-click menu: Finder → *Send with AirEcho* (Services /
+- **Sends files** from the right-click menu: Finder → *Share… → AirEcho*
+  ([turn it on once](docs/sending.md#the-macos-share-menu)), *Send with AirEcho* (Services /
   Quick Actions) or *Open With → AirEcho*; on Linux, use the installed file-manager action;
   on Windows, use File Explorer → *Send with AirEcho*. Advanced → *Send Files…* is also
   available.
@@ -87,8 +88,8 @@ page: a `.dmg` for macOS 15+ (Apple Silicon and Intel) and an `.AppImage` for Li
 for Ubuntu 26.04+ and `.rpm` packages for Fedora 45+. The native packages use the system
 GTK/libadwaita libraries. Windows x86_64 and ARM64 installers are also published; they
 bundle GTK and register the File Explorer context-menu action for the current user.
-AirEcho doesn't include [croc](https://github.com/schollz/croc), which is required
-separately for transfers. The macOS app isn't notarized: allow it once in *System Settings
+Transfers use [croc](https://github.com/schollz/croc): if it isn't installed, AirEcho offers
+to download the latest release for your platform the first time it starts. The macOS app isn't notarized: allow it once in *System Settings
 → Privacy & Security*. Details and how releases are made:
 [docs/releasing.md](docs/releasing.md).
 
@@ -99,7 +100,7 @@ separately for transfers. The macOS app isn't notarized: allow it once in *Syste
 | Rust (2024 edition) | ✓ | ✓ | GNU / GNU-LLVM targets |
 | GTK ≥ 4.22, libadwaita ≥ 1.9 | distro packages (GNOME 50 era) | MacPorts | MSYS2 UCRT64 / CLANGARM64 |
 | `blueprint-compiler`, `glib-compile-resources`, `pkg-config` | ✓ | MacPorts | MSYS2 UCRT64 / CLANGARM64 |
-| [croc](https://github.com/schollz/croc) on `PATH` (or in `/usr/local/bin`, `/opt/homebrew/bin`, `/opt/local/bin`, `~/.local/bin`, `~/go/bin`) | ✓ | ✓ | `croc.exe` |
+| [croc](https://github.com/schollz/croc) (optional; downloaded on first start if not on `PATH` or in `/usr/local/bin`, `/opt/homebrew/bin`, `/opt/local/bin`, `~/.local/bin`, `~/go/bin`) | ✓ | ✓ | `croc.exe` |
 | Adwaita icon theme | usually installed | `sudo port install adwaita-icon-theme` | MSYS2 UCRT64 / CLANGARM64 |
 | Tray icon on GNOME Shell | *AppIndicator and KStatusNotifierItem Support* extension | — | — |
 | `wl-clipboard` (optional, Wayland) | lets AirEcho set the clipboard while unfocused | — | — |
@@ -265,8 +266,8 @@ if ($entries -notcontains $bin) {
 ```
 
 Open a new PowerShell window for the changes to take effect. Keep UCRT64 `bin` on `PATH`
-when running the x86_64 build so GTK's DLLs can be loaded. Install `croc.exe` separately
-and add its folder to `PATH` for sending and receiving.
+when running the x86_64 build so GTK's DLLs can be loaded. AirEcho offers to download
+`croc.exe` on first start if it is not on `PATH`.
 
 For a native ARM64 build, use a Windows ARM64 machine or runner with MSYS2's **CLANGARM64**
 environment and the matching `mingw-w64-clang-aarch64-*` GTK packages. Build with the
@@ -329,7 +330,7 @@ The short version — each one is explained in
 | Two AirEcho instances would bounce copied text back and forth | Don't send text that was just received or sent |
 | macOS has no clipboard-change event | Check the pasteboard every 500 ms |
 | GNOME/Wayland clipboard notifications are limited for native Wayland clients | Prefer XWayland for AirEcho; if XWayland is unavailable, copies are noticed only while its window is focused |
-| A Finder *Share* entry needs a separate Share Extension | Finder *Services* item + *Open With*, both handled in-app |
+| A Finder *Share* entry needs a separate sandboxed Share Extension, off until the user enables it | Ship a small one that opens the files with AirEcho; keep the *Services* item, which works right away |
 
 ## Known limitations
 
@@ -363,6 +364,7 @@ src/notification.rs   system notifications (Linux: gio, macOS: notify-rust)
 data/ui/window.blp    UI (Blueprint)
 data/style.css        app CSS
 data/macos/           macOS bundle metadata (Info.plist: Services, Open With; AppIcon.icns)
+data/macos/share-extension/  "AirEcho" in the macOS Share menu
 data/icons/           app icon (SVG)
 data/linux/           File-manager integrations ("Send with AirEcho")
 scripts/macos-app.sh  builds, signs and runs AirEcho.app (macOS `cargo run` runner)

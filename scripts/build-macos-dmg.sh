@@ -7,7 +7,7 @@
 # MacPorts (`+quartz`; Homebrew has no Intel bottles for GTK). Found via pkg-config.
 #
 # The app bundles GTK, libadwaita and their data (src/macos_bundle.rs points GTK at them
-# at startup). It does NOT bundle croc — users install croc themselves. It is ad-hoc
+# at startup). It does NOT bundle croc — the app downloads it on first start. It is ad-hoc
 # signed, not notarized: macOS asks users to confirm the first launch.
 
 set -euo pipefail
@@ -109,10 +109,13 @@ glib-compile-schemas "$SHARE/glib-2.0/schemas"
 cp -RL "$ROOT/share/icons/Adwaita" "$SHARE/icons/"
 cp -L "$ROOT/share/icons/hicolor/index.theme" "$SHARE/icons/hicolor/"
 
+echo "==> Building the Share extension"
+scripts/macos-share-extension.sh "$APP"
+
 echo "==> Signing (ad-hoc)"
 find "$APP/Contents/Frameworks" -type f -exec codesign --force --sign - {} \;
 codesign --force --sign - --identifier "$APP_ID" "$APP"
-codesign --verify --strict --verbose=1 "$APP"
+codesign --verify --deep --strict --verbose=1 "$APP"
 
 echo "==> Creating $DMG_NAME"
 STAGE="$WORK_DIR/dmg"

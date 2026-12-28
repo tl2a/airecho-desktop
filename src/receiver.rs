@@ -58,6 +58,8 @@ use std::{
 use gtk4::glib;
 use socket2::{Domain, Protocol, SockAddr, Socket, Type};
 
+use crate::croc_install;
+
 // ── Timing ─────────────────────────────────────────────────────────────────────
 
 const INTERVAL_LOCAL: Duration = Duration::from_secs(3);
@@ -227,7 +229,7 @@ fn receive_loop(
     };
 
     let Some(croc) = find_croc() else {
-        return fail("croc is not installed or not on PATH".into());
+        return fail("croc is missing \u{2014} restart AirEcho to download it".into());
     };
     if let Err(err) = std::fs::create_dir_all(out_dir) {
         return fail(format!("cannot create {}: {err}", out_dir.display()));
@@ -366,6 +368,8 @@ fn run_croc_tracked(
         // Since croc 10, a code on the command line is refused on UNIX — use the env var
         .env("CROC_SECRET", code)
         // Don't let the user's shell environment override the chosen mode
+        // croc 11.7 would otherwise look for updates online on its own
+        .env("CROC_NO_UPDATE_CHECK", "1")
         .env_remove("CROC_RELAY")
         .env_remove("CROC_RELAY6")
         .env_remove("CROC_PASS")
@@ -672,7 +676,10 @@ pub(crate) fn is_rate_limited(segment: &str) -> bool {
 
 /// Expected when nobody is sending; not worth logging on every poll.
 fn is_no_sender_message(text: &str) -> bool {
-    text.contains("found no relay addresses") || text.contains("connection refused")
+    text.contains("found no relay addresses")
+        || text.contains("connection refused")
+        // croc 11.7 with a private-network relay: gives up by itself after ~5 s
+        || (text.contains("local discovery failed") && text.contains("i/o timeout"))
 }
 
 /// Accepts `host`, `host:port` or `[ipv6]:port` — croc validates the rest.
@@ -702,12 +709,22 @@ fn list_dir(dir: &Path) -> HashSet<String> {
         .unwrap_or_default()
 }
 
-/// croc on `$PATH`, or in the usual install locations. Apps started from Finder or
-/// a desktop launcher often get a minimal `$PATH` without `/usr/local/bin` etc.
+/// The croc AirEcho downloaded, else croc on `$PATH` or in the usual install locations.
+/// Apps started from Finder or a desktop launcher often get a minimal `$PATH` without
+/// `/usr/local/bin` etc. `AIRECHO_IGNORE_SYSTEM_CROC=1` skips all but the downloaded one,
+/// to try the first-start setup on a machine that has croc.
 pub(crate) fn find_croc() -> Option<PathBuf> {
+    let managed = croc_install::managed_dir()
+        .map(|dir| dir.join(croc_install::EXECUTABLE))
+        .filter(|croc| croc.is_file());
+    if managed.is_some()
+        || std::env::var_os("AIRECHO_IGNORE_SYSTEM_CROC").is_some_and(|value| value != "0")
+    {
+        return managed;
+    }
+
     let home = dirs_next::home_dir().unwrap_or_default();
     let path = std::env::var_os("PATH").unwrap_or_else(OsString::new);
-    let executable = if cfg!(windows) { "croc.exe" } else { "croc" };
     std::env::split_paths(&path)
         .chain([
             PathBuf::from("/usr/local/bin"),
@@ -717,7 +734,7 @@ pub(crate) fn find_croc() -> Option<PathBuf> {
             home.join(".local/bin"),
             home.join("go/bin"),
         ])
-        .map(|dir| dir.join(executable))
+        .map(|dir| dir.join(croc_install::EXECUTABLE))
         .find(|candidate| candidate.is_file())
 }
 
@@ -975,7 +992,8 @@ mod tests {
         let outcome = run_croc(&croc(), &running, &mode, &out, "airecho-nobody-sends").unwrap();
         let took = started.elapsed();
         assert!(matches!(outcome, Outcome::NoSender), "{outcome:?}");
-        assert!(took >= WAIT_OWN_RELAY && took < WAIT_OWN_RELAY + Duration::from_secs(3), "{took:?}");
+        // (croc 11.7 gives up by itself after ~5 s, 11.5 waits until we kill it)
+        assert!(took >= Duration::from_secs(4) && took < WAIT_OWN_RELAY + Duration::from_secs(3), "{took:?}");
 
         // Stop request while croc is waiting → returns within a couple of ticks
         let running = Arc::new(AtomicBool::new(true));

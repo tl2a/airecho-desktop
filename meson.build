@@ -1,7 +1,7 @@
 project(
   'airecho',
   'rust',
-  version: '0.6.5',
+  version: '0.7.0',
   license: 'GPL-3.0-or-later',
   meson_version: '>= 1.0',
 )
@@ -27,6 +27,8 @@ data_dir = meson.project_source_root() / 'data'
 # ── Blueprint → GtkBuilder XML ────────────────────────────────────────────────
 blueprints = files(
   'data/ui/window.blp',
+  'data/ui/setup.blp',
+  'data/ui/share_intro.blp',
 )
 
 

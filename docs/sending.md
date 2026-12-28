@@ -2,7 +2,7 @@
 
 How AirEcho sends copied text and files with croc. Code: `src/transfers.rs` (coordination),
 `src/sender.rs` (croc), `src/clipboard.rs` (watching copies), `src/macos_services.rs`
-(Finder menu).
+(Finder Services), `data/macos/share-extension/` (Share menu).
 
 ## What gets sent
 
@@ -10,6 +10,7 @@ How AirEcho sends copied text and files with croc. Code: `src/transfers.rs` (coo
 |---|---|---|
 | You **copy text** anywhere | `croc send --text "<text>"` | AirEcho on + Advanced → *Send Copied Text* on (default) |
 | Finder → right-click → **Send with AirEcho** (Services / Quick Actions) | `croc send <files>` | macOS; declared in the app bundle and registered on first launch |
+| Finder → right-click → **Share… → AirEcho** | `croc send <files>` | macOS; [turn it on once](#the-macos-share-menu) |
 | Finder → right-click → **Open With → AirEcho** | `croc send <files>` | macOS |
 | Nautilus, Dolphin, Nemo, or Thunar → right-click → **Send with AirEcho** | `croc send <files>` | Linux; install from the app's header menu or run `./dev-install.sh` for development |
 | `airecho <files>` | `croc send <files>` | Linux (macOS: starts a second AirEcho — use Finder) |
@@ -26,6 +27,24 @@ The other device just keeps receiving — e.g. another AirEcho with the same cod
 `CROC_SECRET=<code> croc --ip <this-machine>:9009 --yes` by hand. **`--yes` is required
 for files:** without it, a croc receiver that has no terminal to ask in declines files
 (`peer error: refusing files` on the sending side) — text is never asked about.
+
+## The macOS Share menu
+
+macOS keeps new Share Extensions off until the user allows them. Start AirEcho once, then
+turn on **AirEcho** in *System Settings → General → Login Items & Extensions → Sharing*
+(or choose *Edit Extensions…* at the end of the Share menu, where macOS shows it).
+
+AirEcho explains this once, on a *Send Files from Finder* page before the main window first
+opens (after the croc download, if there is one). It is skipped if the entry is already on,
+and *Not Now* or closing it continues into the app. Later, Advanced → *Share Menu* shows
+whether the entry is on and opens the same setting. AirEcho never turns it on itself. Code:
+`src/macos_share.rs`; that the page was shown is recorded in
+`~/Library/Application Support/in.tl2a.airEcho/share-menu-intro-shown` (delete it to see the
+page again).
+
+The entry appears for files and folders on disk, not for web pages or selected text. The
+extension has no window: it opens the files with the AirEcho.app it is part of (starting it
+if needed), the same path as *Open With*.
 
 ## File names croc refuses
 
@@ -146,3 +165,6 @@ cargo test sender -- --ignored --test-threads=1     # real croc: text, files, ca
 The full flow (copy → receiver pauses → send → receiver resumes; no echo; Finder Open
 With and Services; quit mid-send) was verified on macOS 26 against real croc receivers.
 The Linux file-manager entries are untested so far.
+
+The Share Extension was verified on macOS 26 (Intel) through `NSSharingService`, with AirEcho
+running and not running: several files and a folder arrive as one send.

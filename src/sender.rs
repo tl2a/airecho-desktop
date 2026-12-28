@@ -207,7 +207,7 @@ fn run_send(
     shared_child: &Mutex<Option<Child>>,
 ) -> SendOutcome {
     let Some(croc) = receiver::find_croc() else {
-        return SendOutcome::Failed("croc is not installed or not on PATH".into());
+        return SendOutcome::Failed("croc is missing \u{2014} restart AirEcho to download it".into());
     };
 
     let work_dir = match work_dir() {
@@ -248,6 +248,8 @@ fn run_send(
     cmd.args(croc_args(&send_job, mode))
         .current_dir(&work_dir)
         .env("CROC_SECRET", code)
+        // croc 11.7 would otherwise look for updates online on its own
+        .env("CROC_NO_UPDATE_CHECK", "1")
         .env_remove("CROC_RELAY")
         .env_remove("CROC_RELAY6")
         .env_remove("CROC_PASS")

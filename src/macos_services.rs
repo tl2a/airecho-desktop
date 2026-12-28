@@ -6,8 +6,9 @@
 //! selected files from the pasteboard and hands them to `GApplication::open`, i.e. the same
 //! path as "Open With → AirEcho" and `airecho <files>` on Linux.
 //!
-//! A real Share-menu entry would need a Share Extension (separate sandboxed `.appex`,
-//! built with Xcode); a Service gives the same right-click entry without one.
+//! The Share menu entry is separate: a sandboxed Share Extension
+//! (`data/macos/share-extension/`) that opens the files with AirEcho. macOS keeps such
+//! extensions off until the user enables them; this Service works right away.
 
 use std::cell::OnceCell;
 
