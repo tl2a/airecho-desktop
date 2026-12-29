@@ -196,6 +196,14 @@ Adw.ApplicationWindow window {
                 }
               }
 
+              // Windows Store package only; shown by build_ui().
+              Adw.SwitchRow windows_context_menu_row {
+                title: _("File Explorer Integration");
+                subtitle: _("Add or remove “Send with AirEcho” for files and folders in File Explorer");
+                active: false;
+                visible: false;
+              }
+
               // macOS only, shown by build_ui()
               Adw.ActionRow share_menu_row {
                 title: _("Share Menu");

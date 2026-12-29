@@ -28,6 +28,8 @@ mod macos_bundle;
 #[cfg(target_os = "windows")]
 mod windows_bundle;
 #[cfg(target_os = "windows")]
+mod windows_context_menu;
+#[cfg(target_os = "windows")]
 mod windows_instance;
 #[cfg(target_os = "macos")]
 mod macos_services;
@@ -542,6 +544,9 @@ fn build_ui(app: &Application) -> ApplicationWindow {
     let tray_row: SwitchRow         = builder.object("tray_row").expect("tray_row");
     let send_clipboard_row: SwitchRow =
         builder.object("send_clipboard_row").expect("send_clipboard_row");
+    #[cfg(target_os = "windows")]
+    let windows_context_menu_row: SwitchRow =
+        builder.object("windows_context_menu_row").expect("windows_context_menu_row");
     let relay_mode_row: ComboRow    = builder.object("relay_mode_row").expect("relay_mode_row");
     let relay_address_row: EntryRow = builder.object("relay_address_row").expect("relay_address_row");
     let relay_password_row: PasswordEntryRow =
@@ -695,6 +700,52 @@ fn build_ui(app: &Application) -> ApplicationWindow {
                 app.change_action_state(ACTION_SEND_CLIPBOARD, &row.is_active().to_variant());
             }
         });
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let available = match windows_context_menu::is_available() {
+            Ok(available) => available,
+            Err(error) => {
+                eprintln!("[windows] failed to check File Explorer integration support: {error}");
+                false
+            }
+        };
+        windows_context_menu_row.set_visible(available);
+        if available {
+            match windows_context_menu::is_enabled() {
+                Ok(enabled) => windows_context_menu_row.set_active(enabled),
+                Err(error) => eprintln!(
+                    "[windows] failed to check File Explorer integration state: {error}"
+                ),
+            }
+            let toast = toast_overlay.clone();
+            let resetting = Rc::new(Cell::new(false));
+            let resetting_in = resetting.clone();
+            windows_context_menu_row.connect_active_notify(move |row| {
+                if resetting_in.get() {
+                    return;
+                }
+                match windows_context_menu::set_enabled(row.is_active()) {
+                    Ok(()) => {
+                        let message = if row.is_active() {
+                            "Added Send with AirEcho to File Explorer"
+                        } else {
+                            "Removed Send with AirEcho from File Explorer"
+                        };
+                        toast.add_toast(Toast::new(message));
+                    }
+                    Err(error) => {
+                        resetting_in.set(true);
+                        row.set_active(!row.is_active());
+                        resetting_in.set(false);
+                        toast.add_toast(Toast::new(&format!(
+                            "Could not update the File Explorer integration: {error}"
+                        )));
+                    }
+                }
+            });
+        }
     }
 
     tray_row.set_active(action_bool(app, ACTION_TRAY));

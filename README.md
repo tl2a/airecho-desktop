@@ -191,49 +191,11 @@ bundle with:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\bundle-windows-msix.ps1
 ```
 
-For a temporary File Explorer integration with the installed Store package, run the
-install script:
-
-```powershell
-irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1 | iex
-```
-
-Remove it before uninstalling the Store package:
-
-```powershell
-irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1 | iex
-```
-
-These commands execute the downloaded scripts immediately; use them only if you trust the
-repository and its current contents. To inspect the install script first:
-
-```powershell
-$uri = "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1"
-$scriptPath = Join-Path $env:TEMP "windows-msix-context-menu.ps1"
-irm $uri | Set-Content -LiteralPath $scriptPath -Encoding UTF8
-notepad.exe $scriptPath
-```
-
-After inspection, run it without arguments:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath
-```
-
-For inspected removal, download and run the separate remove script:
-
-```powershell
-$removeScriptPath = Join-Path $env:TEMP "windows-msix-context-menu-remove.ps1"
-irm "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1" |
-    Set-Content -LiteralPath $removeScriptPath -Encoding UTF8
-notepad.exe $removeScriptPath
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $removeScriptPath
-```
-
-This opt-in registry workaround does not modify the MSIX and is not the package-managed
-context-menu extension described in [docs/releasing.md](docs/releasing.md).
-The helper uses the Store package's square logo for the menu icon and removes its per-user
-icon copy when the remove script is run.
+In the Store package, open **Advanced → Send → File Explorer Integration** to add or remove
+*Send with AirEcho* for the current Windows user. The package provides the launch alias;
+AirEcho registers the context-menu command and icon only when you enable the switch. Turn it
+off before uninstalling the Store app, because this interim per-user registry entry is not
+automatically removed by the Store.
 
 To confirm the package family name (PFN) of a generated MSIX or bundle, point the
 verification script at the package file:

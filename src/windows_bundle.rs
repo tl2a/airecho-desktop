@@ -59,7 +59,7 @@ fn notification_app_id_for_package(package_family_name: Option<&str>) -> String 
     }
 }
 
-fn current_package_family_name() -> Result<Option<String>, u32> {
+pub(crate) fn current_package_family_name() -> Result<Option<String>, u32> {
     let mut length = 0;
     let result = unsafe { GetCurrentPackageFamilyName(&mut length, std::ptr::null_mut()) };
     if result == APPMODEL_ERROR_NO_PACKAGE {
