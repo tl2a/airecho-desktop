@@ -30,6 +30,7 @@ blueprints = files(
   'data/ui/setup.blp',
   'data/ui/share_intro.blp',
   'data/ui/windows_intro.blp',
+  'data/ui/linux_intro.blp',
 )
 
 

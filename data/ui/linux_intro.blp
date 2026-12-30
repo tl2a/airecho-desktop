@@ -1,0 +1,69 @@
+using Gtk 4.0;
+using Adw 1;
+
+// Shown once to point Linux users to the file-manager integration menu.
+Adw.ApplicationWindow linux_intro_window {
+  name: "linux-intro";
+  title: _("AirEcho");
+  icon-name: "in.tl2a.airEcho";
+  default-width: 520;
+  default-height: 600;
+  width-request: 360;
+  height-request: 350;
+
+  content: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-title: false;
+    }
+
+    content: Adw.StatusPage {
+      title: _("Send Files from Your File Manager");
+      description: _("Add “Send with AirEcho” to your file manager’s right-click menu.");
+
+      child: Adw.Clamp {
+        maximum-size: 400;
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 18;
+
+          Gtk.Picture file_manager_screenshot {
+            can-shrink: true;
+            content-fit: contain;
+            height-request: 180;
+          }
+
+          Gtk.Label {
+            label: _("Open AirEcho’s menu and choose “Install File Manager Integration”, then select Nautilus (Files), Nemo, Dolphin, or Thunar.");
+            wrap: true;
+            justify: center;
+          }
+
+          Gtk.Box {
+            orientation: vertical;
+            spacing: 12;
+            halign: center;
+
+            Gtk.Button continue_button {
+              label: _("Continue to AirEcho");
+
+              styles [
+                "pill",
+                "suggested-action",
+              ]
+            }
+
+            Gtk.Button not_now_button {
+              label: _("Not Now");
+
+              styles [
+                "pill",
+              ]
+            }
+          }
+        }
+      };
+    };
+  };
+}

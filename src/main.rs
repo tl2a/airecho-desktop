@@ -16,6 +16,8 @@ mod croc_install;
 mod croc_names;
 #[cfg(target_os = "linux")]
 mod file_manager;
+#[cfg(target_os = "linux")]
+mod linux_intro;
 mod notification;
 mod process;
 mod receiver;
@@ -141,6 +143,14 @@ fn main() -> gtk4::glib::ExitCode {
                 .any(|window| window.widget_name() == windows_intro::INTRO_WINDOW_NAME)
             {
                 return; // so does the File Explorer page when it is dismissed
+            }
+            #[cfg(target_os = "linux")]
+            if app
+                .windows()
+                .iter()
+                .any(|window| window.widget_name() == linux_intro::INTRO_WINDOW_NAME)
+            {
+                return; // so does the file-manager page when it is dismissed
             }
             let Some(window) = app
                 .windows()
@@ -538,6 +548,10 @@ fn show_window(app: &Application, transfers: &Transfers) {
             #[cfg(target_os = "windows")]
             if let Some(kind) = windows_intro::pending_intro() {
                 return windows_intro::build_intro_window(app, kind).upcast();
+            }
+            #[cfg(target_os = "linux")]
+            if linux_intro::intro_pending() {
+                return linux_intro::build_intro_window(app).upcast();
             }
             build_ui(app).upcast()
         });

@@ -39,7 +39,8 @@ GTK runtime and add *Send with AirEcho* to File Explorer.
   and legal information, or choose *Quit* to terminate the app.
 - **Linux file-manager integration.** Open the top-right **⋮** menu → *Install File Manager
   Integration* → choose Nautilus, Nemo, Dolphin, or Thunar. This adds *Send with AirEcho* to
-  that file manager's context menu.
+  that file manager's context menu. A welcome page points out this option the first time
+  AirEcho starts.
 - **Notifies you** when files or text arrive, and when AirEcho is switched on.
 - **Three ways to find the sender:**
 
