@@ -195,7 +195,9 @@ In the Store package, open **Advanced → Send → File Explorer Integration** t
 *Send with AirEcho* for the current Windows user. The package provides the launch alias;
 AirEcho registers the context-menu command and icon only when you enable the switch. Turn it
 off before uninstalling the Store app, because this interim per-user registry entry is not
-automatically removed by the Store.
+automatically removed by the Store. A one-time welcome page points out this option on the
+Store package's first launch. The Windows installer also shows a one-time reminder that its
+File Explorer menu item is ready to use.
 
 To confirm the package family name (PFN) of a generated MSIX or bundle, point the
 verification script at the package file:

@@ -29,6 +29,7 @@ blueprints = files(
   'data/ui/window.blp',
   'data/ui/setup.blp',
   'data/ui/share_intro.blp',
+  'data/ui/windows_intro.blp',
 )
 
 

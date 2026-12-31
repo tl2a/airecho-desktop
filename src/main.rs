@@ -30,6 +30,8 @@ mod windows_bundle;
 #[cfg(target_os = "windows")]
 mod windows_context_menu;
 #[cfg(target_os = "windows")]
+mod windows_intro;
+#[cfg(target_os = "windows")]
 mod windows_instance;
 #[cfg(target_os = "macos")]
 mod macos_services;
@@ -131,6 +133,14 @@ fn main() -> gtk4::glib::ExitCode {
             #[cfg(target_os = "macos")]
             if app.windows().iter().any(|w| w.widget_name() == macos_share::INTRO_WINDOW_NAME) {
                 return; // so does the Share menu page when it is dismissed
+            }
+            #[cfg(target_os = "windows")]
+            if app
+                .windows()
+                .iter()
+                .any(|window| window.widget_name() == windows_intro::INTRO_WINDOW_NAME)
+            {
+                return; // so does the File Explorer page when it is dismissed
             }
             let Some(window) = app
                 .windows()
@@ -508,8 +518,7 @@ fn setup_app(app: &Application, transfers: &Transfers) {
 
 // ── Window ─────────────────────────────────────────────────────────────────────
 
-/// Shows the main window — or first the setup window while croc is missing, and on macOS the
-/// Share menu page (once).
+/// Shows the main window — or first setup/onboarding pages when needed.
 fn show_window(app: &Application, transfers: &Transfers) {
     #[cfg(target_os = "macos")]
     macos_bundle::set_dock_icon_visible(true);
@@ -525,6 +534,10 @@ fn show_window(app: &Application, transfers: &Transfers) {
             #[cfg(target_os = "macos")]
             if macos_share::intro_pending() {
                 return macos_share::build_intro_window(app).upcast();
+            }
+            #[cfg(target_os = "windows")]
+            if let Some(kind) = windows_intro::pending_intro() {
+                return windows_intro::build_intro_window(app, kind).upcast();
             }
             build_ui(app).upcast()
         });
