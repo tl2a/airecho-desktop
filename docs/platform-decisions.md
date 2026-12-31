@@ -250,6 +250,9 @@ Details: [releasing.md](releasing.md).
   but AirEcho parses croc's output, so a new croc can break it. Run the end-to-end tests
   against new croc releases (last checked: 11.7.5). The checksum comes from the same GitHub
   release as the archive: it detects damaged downloads, not a compromised release.
+- **croc updates only on request.** Advanced → *croc* → *Update*, and only for the croc AirEcho
+  downloaded: an installed one belongs to the user or their package manager. Not automatic,
+  because a new croc can break AirEcho's parsing.
 - **Ubuntu/Fedora native packages.** `.deb` and `.rpm` packages use the system GTK and
   libadwaita libraries, and declare their minimum versions. They are built on Ubuntu 26.04
   and Fedora 45, matching the GTK 4.22 / libadwaita 1.9 crate requirements.

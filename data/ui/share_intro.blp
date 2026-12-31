@@ -8,7 +8,7 @@ Adw.ApplicationWindow share_intro_window {
   title: _("AirEcho");
   icon-name: "in.tl2a.airEcho";
   default-width: 520;
-  default-height: 640;
+  default-height: 700;
   width-request: 360;
   height-request: 294;
 
@@ -33,11 +33,13 @@ Adw.ApplicationWindow share_intro_window {
             title: _("Ready to Use");
 
             Adw.ActionRow {
-              title: _("Services → Send with AirEcho");
+              title: _("Send with AirEcho");
+              subtitle: _("Right-click files or folders in Finder and look under Services.");
             }
 
             Adw.ActionRow {
-              title: _("Open With → AirEcho");
+              title: _("Open With AirEcho");
+              subtitle: _("Right-click and choose Open With → AirEcho. This sends the files too.");
             }
           }
 
@@ -45,8 +47,8 @@ Adw.ApplicationWindow share_intro_window {
             title: _("Optional");
 
             Adw.ActionRow {
-              title: _("Share… → AirEcho");
-              subtitle: _("macOS lets only you turn this on. In System Settings, find Sharing in the Extensions list and switch on AirEcho.");
+              title: _("Share with AirEcho");
+              subtitle: _("Right-click and choose Share… → AirEcho. macOS lets only you turn this on. In System Settings, find Sharing in the Extensions list and switch on AirEcho.");
             }
           }
 

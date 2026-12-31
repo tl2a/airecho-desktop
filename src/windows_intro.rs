@@ -81,7 +81,6 @@ pub fn build_intro_window(app: &Application, kind: IntroKind) -> ApplicationWind
         .object("installer_integration_group")
         .expect("installer_integration_group");
     let continue_button: Button = builder.object("continue_button").expect("continue_button");
-    let not_now_button: Button = builder.object("not_now_button").expect("not_now_button");
     window.set_application(Some(app));
     store_integration_group.set_visible(matches!(kind, IntroKind::Store));
     installer_integration_group.set_visible(matches!(kind, IntroKind::Installer));
@@ -89,10 +88,6 @@ pub fn build_intro_window(app: &Application, kind: IntroKind) -> ApplicationWind
     {
         let window = window.downgrade();
         continue_button.connect_clicked(move |_| finish(&window));
-    }
-    {
-        let window = window.downgrade();
-        not_now_button.connect_clicked(move |_| finish(&window));
     }
     window.connect_close_request(|window| {
         finish(&window.downgrade());

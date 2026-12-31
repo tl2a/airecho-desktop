@@ -104,7 +104,14 @@ checksums file, runs `croc --version`, and moves croc into AirEcho's data folder
 | Windows | `%LOCALAPPDATA%\in.tl2a.airEcho\bin` |
 
 The downloaded croc is preferred over an installed one and isn't updated automatically.
-Delete it and restart AirEcho to get the latest version (or use the installed croc).
+Advanced → *croc* shows its version, and *Update* (`src/croc_update.rs`) replaces it if a
+newer release exists, with the same checks. If anything fails, the old croc stays. A croc that
+is running finishes its transfer; the next run uses the new one. Windows can't replace a
+running program, so there the old one is moved aside to `old-croc.exe` and deleted later.
+
+The section is hidden when AirEcho uses a croc you installed yourself: update that one the way
+you installed it. To switch from the downloaded croc to an installed one, delete the
+downloaded one and restart AirEcho.
 
 ## Lifecycle and safety
 

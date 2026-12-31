@@ -228,6 +228,25 @@ Adw.ApplicationWindow window {
                 active: true;
               }
             }
+
+            // Only visible if AirEcho downloaded croc itself (src/croc_update.rs)
+            Adw.PreferencesGroup croc_group {
+              title: _("croc");
+              description: _("The tool AirEcho downloaded to send and receive.");
+              visible: false;
+
+              // Subtitle is set from Rust: version, progress or error
+              Adw.ActionRow croc_row {
+                title: _("Version");
+
+                [suffix]
+                Gtk.Button croc_update_button {
+                  label: _("Update");
+                  tooltip-text: _("Get the latest croc from GitHub");
+                  valign: center;
+                }
+              }
+            }
           };
         }
       }

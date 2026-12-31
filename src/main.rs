@@ -14,6 +14,7 @@ use gtk4::{gio, glib};
 mod clipboard;
 mod croc_install;
 mod croc_names;
+mod croc_update;
 #[cfg(target_os = "linux")]
 mod file_manager;
 #[cfg(target_os = "linux")]
@@ -774,6 +775,8 @@ fn build_ui(app: &Application) -> ApplicationWindow {
             });
         }
     }
+
+    croc_update::setup_row(&builder);
 
     tray_row.set_active(action_bool(app, ACTION_TRAY));
     {

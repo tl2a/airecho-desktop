@@ -60,6 +60,7 @@ airecho/
 │   ├── receiver.rs                             # croc receive loop (background thread)
 │   ├── sender.rs                               # croc send: text + files (background thread)
 │   ├── croc_install.rs                         # Downloads the latest croc release (SHA-256 checked)
+│   ├── croc_update.rs                          # Advanced → croc: version + Update (downloaded croc only)
 │   ├── setup.rs                                # First-start window while croc is missing
 │   ├── croc_names.rs                           # Names croc's receiver accepts; stages unsafe ones
 │   ├── clipboard.rs                            # Write received text; watch copied text

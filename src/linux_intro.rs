@@ -56,7 +56,6 @@ pub fn build_intro_window(app: &Application) -> ApplicationWindow {
         .object("file_manager_screenshot")
         .expect("file_manager_screenshot");
     let continue_button: Button = builder.object("continue_button").expect("continue_button");
-    let not_now_button: Button = builder.object("not_now_button").expect("not_now_button");
 
     let image = glib::Bytes::from_static(include_bytes!(
         "../docs/assets/file-manager-integration.png"
@@ -69,10 +68,6 @@ pub fn build_intro_window(app: &Application) -> ApplicationWindow {
     {
         let window = window.downgrade();
         continue_button.connect_clicked(move |_| finish(&window));
-    }
-    {
-        let window = window.downgrade();
-        not_now_button.connect_clicked(move |_| finish(&window));
     }
     window.connect_close_request(|window| {
         finish(&window.downgrade());

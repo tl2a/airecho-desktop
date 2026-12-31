@@ -714,9 +714,7 @@ fn list_dir(dir: &Path) -> HashSet<String> {
 /// `/usr/local/bin` etc. `AIRECHO_IGNORE_SYSTEM_CROC=1` skips all but the downloaded one,
 /// to try the first-start setup on a machine that has croc.
 pub(crate) fn find_croc() -> Option<PathBuf> {
-    let managed = croc_install::managed_dir()
-        .map(|dir| dir.join(croc_install::EXECUTABLE))
-        .filter(|croc| croc.is_file());
+    let managed = croc_install::managed_croc();
     if managed.is_some()
         || std::env::var_os("AIRECHO_IGNORE_SYSTEM_CROC").is_some_and(|value| value != "0")
     {

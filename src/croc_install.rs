@@ -33,6 +33,11 @@ pub fn managed_dir() -> Option<PathBuf> {
     Some(dirs_next::data_local_dir()?.join(crate::APP_ID).join("bin"))
 }
 
+/// The croc AirEcho downloaded, if there is one. It is always preferred over an installed croc.
+pub fn managed_croc() -> Option<PathBuf> {
+    managed_dir().map(|dir| dir.join(EXECUTABLE)).filter(|croc| croc.is_file())
+}
+
 /// Download, verify and install croc. Blocking — run it off the GTK thread.
 /// `on_progress` gets the downloaded fraction (0.0–1.0). Errors are shown to the user.
 pub fn install(on_progress: impl Fn(f64)) -> Result<PathBuf, String> {
@@ -40,12 +45,47 @@ pub fn install(on_progress: impl Fn(f64)) -> Result<PathBuf, String> {
     install_into(&dir, on_progress)
 }
 
+#[derive(Debug, PartialEq)]
+pub enum Update {
+    /// The downloaded croc already is the latest version.
+    AlreadyLatest(String),
+    Updated(String),
+}
+
+/// Replace the downloaded croc if its version isn't the latest one. Blocking, like
+/// [`install`]. A croc that is running keeps running; the next run uses the new one. If
+/// anything fails, the old croc stays.
+pub fn update(on_progress: impl Fn(f64)) -> Result<Update, String> {
+    let dir = managed_dir().ok_or("Your user data folder could not be found.")?;
+    update_in(&dir, on_progress)
+}
+
+fn update_in(dir: &Path, on_progress: impl Fn(f64)) -> Result<Update, String> {
+    let agent = http_agent();
+    let tag = latest_tag(&agent)?;
+    let latest = tag.trim_start_matches('v').to_owned();
+    // A croc that doesn't run any more has no version and is replaced
+    if version(&dir.join(EXECUTABLE)).is_ok_and(|installed| installed == latest) {
+        return Ok(Update::AlreadyLatest(latest));
+    }
+    install_release(&agent, &tag, dir, on_progress)?;
+    Ok(Update::Updated(latest))
+}
+
 fn install_into(dir: &Path, on_progress: impl Fn(f64)) -> Result<PathBuf, String> {
+    let agent = http_agent();
+    let tag = latest_tag(&agent)?;
+    install_release(&agent, &tag, dir, on_progress)
+}
+
+fn install_release(
+    agent: &ureq::Agent,
+    tag: &str,
+    dir: &Path,
+    on_progress: impl Fn(f64),
+) -> Result<PathBuf, String> {
     let platform = platform_suffix(std::env::consts::OS, std::env::consts::ARCH)
         .ok_or("croc has no ready-made download for this type of computer.")?;
-    let agent = http_agent();
-
-    let tag = latest_tag(&agent)?;
     let archive_name = format!("croc_{tag}_{platform}");
     let base = format!("{RELEASES_URL}/download/{tag}");
     println!("[croc-install] downloading {archive_name}");
@@ -58,7 +98,7 @@ fn install_into(dir: &Path, on_progress: impl Fn(f64)) -> Result<PathBuf, String
     let expected = find_checksum(&checksums, &archive_name)
         .ok_or_else(|| format!("croc {tag} has no checksum for {archive_name}."))?;
 
-    let archive = download(&agent, &format!("{base}/{archive_name}"), on_progress)?;
+    let archive = download(agent, &format!("{base}/{archive_name}"), on_progress)?;
     if !sha256_hex(&archive).eq_ignore_ascii_case(expected) {
         return Err("The download was damaged (its checksum doesn\u{2019}t match).".into());
     }
@@ -206,14 +246,38 @@ fn install_program(dir: &Path, program: &[u8]) -> Result<PathBuf, String> {
     let staged = dir.join(format!("new-{EXECUTABLE}"));
     write_executable(dir, &staged, program)
         .map_err(|err| format!("croc couldn\u{2019}t be saved in {}: {err}", dir.display()))?;
-    let result = check_runs(&staged).and_then(|()| {
+    let result = version(&staged).and_then(|_| {
+        // Windows doesn't let a running program be replaced, only moved aside
         fs::rename(&staged, &target)
+            .or_else(|_| replace_by_moving_aside(dir, &staged, &target))
             .map_err(|err| format!("croc couldn\u{2019}t be saved in {}: {err}", dir.display()))
     });
     if result.is_err() {
         let _ = fs::remove_file(&staged);
     }
     result.map(|()| target)
+}
+
+fn replace_by_moving_aside(dir: &Path, staged: &Path, target: &Path) -> std::io::Result<()> {
+    remove_replaced(dir);
+    let old = replaced_path(dir);
+    fs::rename(target, &old)?;
+    if let Err(err) = fs::rename(staged, target) {
+        let _ = fs::rename(&old, target);
+        return Err(err);
+    }
+    remove_replaced(dir);
+    Ok(())
+}
+
+fn replaced_path(dir: &Path) -> PathBuf {
+    dir.join(format!("old-{EXECUTABLE}"))
+}
+
+/// Delete a croc that was moved aside by an update (Windows: fails while it still runs, so
+/// this is tried again on the next start and update).
+pub fn remove_replaced(dir: &Path) {
+    let _ = fs::remove_file(replaced_path(dir));
 }
 
 fn write_executable(dir: &Path, path: &Path, program: &[u8]) -> std::io::Result<()> {
@@ -229,19 +293,27 @@ fn write_executable(dir: &Path, path: &Path, program: &[u8]) -> std::io::Result<
     file.sync_all()
 }
 
-/// Catches a program this system can't or won't run (wrong CPU, blocked by policy, …).
-fn check_runs(croc: &Path) -> Result<(), String> {
+/// Runs `croc --version`, e.g. `11.7.5`. For a new download this also catches a program this
+/// system can't or won't run (wrong CPU, blocked by policy, …).
+pub fn version(croc: &Path) -> Result<String, String> {
     let mut command = Command::new(croc);
-    command.arg("--version").stdin(Stdio::null());
+    command.arg("--version").env("CROC_NO_UPDATE_CHECK", "1").stdin(Stdio::null());
     crate::process::hide_console(&mut command);
     let output = command
         .output()
         .map_err(|err| format!("The downloaded croc can\u{2019}t run on this computer: {err}"))?;
-    if output.status.success() && String::from_utf8_lossy(&output.stdout).contains("croc version") {
-        Ok(())
-    } else {
-        Err(format!("The downloaded croc doesn\u{2019}t work on this computer ({}).", output.status))
-    }
+    parse_version(&String::from_utf8_lossy(&output.stdout))
+        .filter(|_| output.status.success())
+        .map(str::to_owned)
+        .ok_or_else(|| {
+            format!("The downloaded croc doesn\u{2019}t work on this computer ({}).", output.status)
+        })
+}
+
+/// `croc version 11.7.5` → `11.7.5`
+fn parse_version(output: &str) -> Option<&str> {
+    let version = output.split_once("croc version ")?.1.split_whitespace().next()?;
+    Some(version.trim_start_matches('v'))
 }
 
 #[cfg(test)]
@@ -309,6 +381,50 @@ mod tests {
         fs::remove_dir_all(&dir).unwrap();
         assert!(result.is_err());
         assert_eq!(left_behind, 0);
+    }
+
+    #[test]
+    fn reads_the_version() {
+        assert_eq!(parse_version("croc version 11.7.5\n"), Some("11.7.5"));
+        assert_eq!(parse_version("croc version v11.7.5"), Some("11.7.5"));
+        assert_eq!(parse_version("something else"), None);
+        assert_eq!(parse_version("croc version "), None);
+    }
+
+    #[test]
+    fn moving_aside_replaces_croc_or_keeps_the_old_one() {
+        let dir = std::env::temp_dir().join(format!("airecho-test-aside-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let (target, staged) = (dir.join(EXECUTABLE), dir.join("new"));
+        fs::write(&target, "old").unwrap();
+        fs::write(&staged, "new").unwrap();
+        let replaced = replace_by_moving_aside(&dir, &staged, &target);
+        let after_success = fs::read_to_string(&target);
+        // `staged` is gone now, so the second attempt fails half-way
+        let failed = replace_by_moving_aside(&dir, &staged, &target);
+        let after_failure = fs::read_to_string(&target);
+        let files = fs::read_dir(&dir).unwrap().count();
+        fs::remove_dir_all(&dir).unwrap();
+        assert!(replaced.is_ok() && failed.is_err());
+        assert_eq!(after_success.unwrap(), "new");
+        assert_eq!(after_failure.unwrap(), "new");
+        assert_eq!(files, 1);
+    }
+
+    /// Replaces a croc that doesn't work, then finds nothing to do (network needed).
+    #[test]
+    #[ignore]
+    fn updates_only_when_needed() {
+        let dir = std::env::temp_dir().join(format!("airecho-test-update-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(EXECUTABLE), "broken").unwrap();
+        let first = update_in(&dir, |_| {});
+        let installed = version(&dir.join(EXECUTABLE));
+        let second = update_in(&dir, |_| panic!("downloaded again"));
+        let _ = fs::remove_dir_all(&dir);
+        let installed = installed.unwrap();
+        assert_eq!(first.unwrap(), Update::Updated(installed.clone()));
+        assert_eq!(second.unwrap(), Update::AlreadyLatest(installed));
     }
 
     /// Downloads the real latest release (network needed).

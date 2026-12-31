@@ -30,6 +30,7 @@ How AirEcho is put together. For the croc side in detail see
 | `src/receiver.rs` | The croc receive loop on a background thread; parses croc's output |
 | `src/sender.rs` | One `croc send` (text or files) on a background thread |
 | `src/setup.rs`, `src/croc_install.rs` | First-start window that downloads croc; everything else waits for it |
+| `src/croc_update.rs` | Advanced → *croc*: version and *Update* for the downloaded croc |
 | `src/croc_names.rs` | Sends files whose names croc refuses under safe names (staged hard links) |
 | `src/clipboard.rs` | Write received text; watch for text the user copies |
 | `src/macos_services.rs` | Finder → Services → *Send with AirEcho* (macOS) |

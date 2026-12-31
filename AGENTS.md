@@ -88,6 +88,7 @@ Do **not** mix `gtk4::Widget` and `adw::gtk::Widget` for the same type.
 | `src/transfers.rs` | Receive/send coordination — the only place that starts/stops croc | ✅ Yes |
 | `src/sender.rs` | croc send (text, files) | ✅ Yes — see `docs/sending.md` |
 | `src/setup.rs`, `src/croc_install.rs` | First-start croc download (window, download + checksum) | ✅ Yes — see `docs/receiver.md` |
+| `src/croc_update.rs` | Advanced → *croc*: version and *Update* (downloaded croc only) | ✅ Yes |
 | `src/croc_names.rs` | File names croc's receiver accepts; stages unsafe ones | ✅ Yes |
 | `src/clipboard.rs` | Clipboard write + watch | ✅ Yes |
 | `src/macos_services.rs` | macOS Finder *Send with AirEcho* | ✅ Rarely |

@@ -53,27 +53,14 @@ Adw.ApplicationWindow windows_intro_window {
             }
           }
 
-          Gtk.Box {
-            orientation: vertical;
-            spacing: 12;
+          Gtk.Button continue_button {
+            label: _("Continue to AirEcho");
             halign: center;
 
-            Gtk.Button continue_button {
-              label: _("Continue to AirEcho");
-
-              styles [
-                "pill",
-                "suggested-action",
-              ]
-            }
-
-            Gtk.Button not_now_button {
-              label: _("Not Now");
-
-              styles [
-                "pill",
-              ]
-            }
+            styles [
+              "pill",
+              "suggested-action",
+            ]
           }
         }
       };

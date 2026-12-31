@@ -53,7 +53,8 @@ software freedoms and distribution; it is not itself a privacy or security guara
 ## Third parties
 
 If `croc` isn't installed, AirEcho asks on first start to download it from its GitHub
-releases page. GitHub then sees your IP address, as with any download.
+releases page. It contacts GitHub again only when you choose *Update* in Advanced → *croc*.
+GitHub then sees your IP address, as with any download.
 
 AirEcho starts the `croc` program to transfer content. Depending on
 your mode, transfer traffic goes directly over the local network, through a relay you
