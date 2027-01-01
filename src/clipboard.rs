@@ -190,7 +190,7 @@ fn changed_text(previous: &mut Option<String>, current: Option<String>) -> Optio
     current
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(target_os = "macos")))]
 mod tests {
     use super::changed_text;
 

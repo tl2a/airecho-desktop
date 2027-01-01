@@ -86,9 +86,36 @@ The optional **Sender IP** field remains a manual override:
   rhythm is kept.
 - The sender needs a stable address (DHCP reservation) — otherwise update the field.
 
+## Getting croc
+
+If no croc is found at startup, a welcome window (`src/setup.rs`) offers to download it.
+Nothing else runs until then: no main window, tray icon, clipboard watching or receiving.
+*Cancel* and the close button quit the app. Files sent to AirEcho meanwhile are kept and sent
+once setup is done.
+
+`src/croc_install.rs` follows <https://github.com/schollz/croc/releases/latest> to the newest
+tag, downloads the archive for the platform, compares its SHA-256 with the release's
+checksums file, runs `croc --version`, and moves croc into AirEcho's data folder:
+
+| | Folder |
+|---|---|
+| Linux | `~/.local/share/in.tl2a.airEcho/bin` |
+| macOS | `~/Library/Application Support/in.tl2a.airEcho/bin` |
+| Windows | `%LOCALAPPDATA%\in.tl2a.airEcho\bin` |
+
+The downloaded croc is preferred over an installed one and isn't updated automatically.
+Advanced → *croc* shows its version, and *Update* (`src/croc_update.rs`) replaces it if a
+newer release exists, with the same checks. If anything fails, the old croc stays. A croc that
+is running finishes its transfer; the next run uses the new one. Windows can't replace a
+running program, so there the old one is moved aside to `old-croc.exe` and deleted later.
+
+The section is hidden when AirEcho uses a croc you installed yourself: update that one the way
+you installed it. To switch from the downloaded croc to an installed one, delete the
+downloaded one and restart AirEcho.
+
 ## Lifecycle and safety
 
-- croc is located on `PATH`, then in `/usr/local/bin`, `/opt/homebrew/bin`,
+- croc is AirEcho's own download if there is one, else located on `PATH`, then in `/usr/local/bin`, `/opt/homebrew/bin`,
   `/opt/local/bin`, `/usr/bin`, `~/.local/bin`, `~/go/bin` — apps started from Finder or a
   desktop launcher get a minimal `PATH`.
 - Both pipes are drained by their own threads, so croc can never block on a full pipe.

@@ -29,9 +29,13 @@ How AirEcho is put together. For the croc side in detail see
 | `src/transfers.rs` | Receive/send coordination: pause receiving, send queue, no echo |
 | `src/receiver.rs` | The croc receive loop on a background thread; parses croc's output |
 | `src/sender.rs` | One `croc send` (text or files) on a background thread |
+| `src/setup.rs`, `src/croc_install.rs` | First-start window that downloads croc; everything else waits for it |
+| `src/croc_update.rs` | Advanced → *croc*: version and *Update* for the downloaded croc |
 | `src/croc_names.rs` | Sends files whose names croc refuses under safe names (staged hard links) |
 | `src/clipboard.rs` | Write received text; watch for text the user copies |
 | `src/macos_services.rs` | Finder → Services → *Send with AirEcho* (macOS) |
+| `data/macos/share-extension/` | *AirEcho* in the macOS Share menu: a separate sandboxed bundle that opens the files with the app |
+| `src/macos_share.rs` | One-time page about the Share menu, and whether the entry is on (macOS) |
 | `src/macos_bundle.rs` | Release `.app` only: points GTK at the libraries' data bundled in `Contents/Resources` |
 | `src/tray.rs` | Tray / menu bar icon and menu |
 | `src/notification.rs` | System notifications (Linux: gio, macOS: notify-rust) |
@@ -77,7 +81,7 @@ current values.
 - **open** (files handed to AirEcho): `Transfers::send_files` — the window is not shown.
   On Linux a second `airecho <files>` forwards them to the running instance over
   D-Bus. On macOS GApplication can't detect a running instance (no D-Bus), so files must
-  come through LaunchServices (Finder Open With / Services), which GTK delivers to the
+  come through LaunchServices (Finder Share / Open With / Services), which GTK delivers to the
   running process.
 - **activate** (each launch / tray *Settings*): `show_window()` presents the one window,
   creating it on first use — never a second one.

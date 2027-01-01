@@ -27,7 +27,8 @@ GTK runtime and add *Send with AirEcho* to File Explorer.
 - **Text** (`croc send --text …`) is copied to the clipboard.
 - **Sends what you copy.** Copy text anywhere and AirEcho sends it (switch off in Advanced →
   *Send Copied Text*). Copies that password managers mark as private are never sent.
-- **Sends files** from the right-click menu: Finder → *Send with AirEcho* (Services /
+- **Sends files** from the right-click menu: Finder → *Share… → AirEcho*
+  ([turn it on once](docs/sending.md#the-macos-share-menu)), *Send with AirEcho* (Services /
   Quick Actions) or *Open With → AirEcho*; on Linux, use the installed file-manager action;
   on Windows, use File Explorer → *Send with AirEcho*. Advanced → *Send Files…* is also
   available.
@@ -38,7 +39,8 @@ GTK runtime and add *Send with AirEcho* to File Explorer.
   and legal information, or choose *Quit* to terminate the app.
 - **Linux file-manager integration.** Open the top-right **⋮** menu → *Install File Manager
   Integration* → choose Nautilus, Nemo, Dolphin, or Thunar. This adds *Send with AirEcho* to
-  that file manager's context menu.
+  that file manager's context menu. A welcome page points out this option the first time
+  AirEcho starts.
 - **Notifies you** when files or text arrive, and when AirEcho is switched on.
 - **Three ways to find the sender:**
 
@@ -87,8 +89,8 @@ page: a `.dmg` for macOS 15+ (Apple Silicon and Intel) and an `.AppImage` for Li
 for Ubuntu 26.04+ and `.rpm` packages for Fedora 45+. The native packages use the system
 GTK/libadwaita libraries. Windows x86_64 and ARM64 installers are also published; they
 bundle GTK and register the File Explorer context-menu action for the current user.
-AirEcho doesn't include [croc](https://github.com/schollz/croc), which is required
-separately for transfers. The macOS app isn't notarized: allow it once in *System Settings
+Transfers use [croc](https://github.com/schollz/croc): if it isn't installed, AirEcho offers
+to download the latest release for your platform the first time it starts. The macOS app isn't notarized: allow it once in *System Settings
 → Privacy & Security*. Details and how releases are made:
 [docs/releasing.md](docs/releasing.md).
 
@@ -99,7 +101,7 @@ separately for transfers. The macOS app isn't notarized: allow it once in *Syste
 | Rust (2024 edition) | ✓ | ✓ | GNU / GNU-LLVM targets |
 | GTK ≥ 4.22, libadwaita ≥ 1.9 | distro packages (GNOME 50 era) | MacPorts | MSYS2 UCRT64 / CLANGARM64 |
 | `blueprint-compiler`, `glib-compile-resources`, `pkg-config` | ✓ | MacPorts | MSYS2 UCRT64 / CLANGARM64 |
-| [croc](https://github.com/schollz/croc) on `PATH` (or in `/usr/local/bin`, `/opt/homebrew/bin`, `/opt/local/bin`, `~/.local/bin`, `~/go/bin`) | ✓ | ✓ | `croc.exe` |
+| [croc](https://github.com/schollz/croc) (optional; downloaded on first start if not on `PATH` or in `/usr/local/bin`, `/opt/homebrew/bin`, `/opt/local/bin`, `~/.local/bin`, `~/go/bin`) | ✓ | ✓ | `croc.exe` |
 | Adwaita icon theme | usually installed | `sudo port install adwaita-icon-theme` | MSYS2 UCRT64 / CLANGARM64 |
 | Tray icon on GNOME Shell | *AppIndicator and KStatusNotifierItem Support* extension | — | — |
 | `wl-clipboard` (optional, Wayland) | lets AirEcho set the clipboard while unfocused | — | — |
@@ -190,49 +192,13 @@ bundle with:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\bundle-windows-msix.ps1
 ```
 
-For a temporary File Explorer integration with the installed Store package, run the
-install script:
-
-```powershell
-irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1 | iex
-```
-
-Remove it before uninstalling the Store package:
-
-```powershell
-irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1 | iex
-```
-
-These commands execute the downloaded scripts immediately; use them only if you trust the
-repository and its current contents. To inspect the install script first:
-
-```powershell
-$uri = "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1"
-$scriptPath = Join-Path $env:TEMP "windows-msix-context-menu.ps1"
-irm $uri | Set-Content -LiteralPath $scriptPath -Encoding UTF8
-notepad.exe $scriptPath
-```
-
-After inspection, run it without arguments:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath
-```
-
-For inspected removal, download and run the separate remove script:
-
-```powershell
-$removeScriptPath = Join-Path $env:TEMP "windows-msix-context-menu-remove.ps1"
-irm "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1" |
-    Set-Content -LiteralPath $removeScriptPath -Encoding UTF8
-notepad.exe $removeScriptPath
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $removeScriptPath
-```
-
-This opt-in registry workaround does not modify the MSIX and is not the package-managed
-context-menu extension described in [docs/releasing.md](docs/releasing.md).
-The helper uses the Store package's square logo for the menu icon and removes its per-user
-icon copy when the remove script is run.
+In the Store package, open **Advanced → Send → File Explorer Integration** to add or remove
+*Send with AirEcho* for the current Windows user. The package provides the launch alias;
+AirEcho registers the context-menu command and icon only when you enable the switch. Turn it
+off before uninstalling the Store app, because this interim per-user registry entry is not
+automatically removed by the Store. A one-time welcome page points out this option on the
+Store package's first launch. The Windows installer also shows a one-time reminder that its
+File Explorer menu item is ready to use.
 
 To confirm the package family name (PFN) of a generated MSIX or bundle, point the
 verification script at the package file:
@@ -265,8 +231,8 @@ if ($entries -notcontains $bin) {
 ```
 
 Open a new PowerShell window for the changes to take effect. Keep UCRT64 `bin` on `PATH`
-when running the x86_64 build so GTK's DLLs can be loaded. Install `croc.exe` separately
-and add its folder to `PATH` for sending and receiving.
+when running the x86_64 build so GTK's DLLs can be loaded. AirEcho offers to download
+`croc.exe` on first start if it is not on `PATH`.
 
 For a native ARM64 build, use a Windows ARM64 machine or runner with MSYS2's **CLANGARM64**
 environment and the matching `mingw-w64-clang-aarch64-*` GTK packages. Build with the
@@ -329,7 +295,7 @@ The short version — each one is explained in
 | Two AirEcho instances would bounce copied text back and forth | Don't send text that was just received or sent |
 | macOS has no clipboard-change event | Check the pasteboard every 500 ms |
 | GNOME/Wayland clipboard notifications are limited for native Wayland clients | Prefer XWayland for AirEcho; if XWayland is unavailable, copies are noticed only while its window is focused |
-| A Finder *Share* entry needs a separate Share Extension | Finder *Services* item + *Open With*, both handled in-app |
+| A Finder *Share* entry needs a separate sandboxed Share Extension, off until the user enables it | Ship a small one that opens the files with AirEcho; keep the *Services* item, which works right away |
 
 ## Known limitations
 
@@ -363,6 +329,7 @@ src/notification.rs   system notifications (Linux: gio, macOS: notify-rust)
 data/ui/window.blp    UI (Blueprint)
 data/style.css        app CSS
 data/macos/           macOS bundle metadata (Info.plist: Services, Open With; AppIcon.icns)
+data/macos/share-extension/  "AirEcho" in the macOS Share menu
 data/icons/           app icon (SVG)
 data/linux/           File-manager integrations ("Send with AirEcho")
 scripts/macos-app.sh  builds, signs and runs AirEcho.app (macOS `cargo run` runner)

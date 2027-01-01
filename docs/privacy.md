@@ -3,7 +3,7 @@
 **Effective date: December 9, 2026**
 
 This policy describes the official AirEcho application and its published source code. It
-does not cover third-party forks, separately installed software such as `croc`, operating
+does not cover third-party forks, third-party software such as `croc`, operating
 systems, file managers, or relay services; those have their own policies and practices.
 
 ## Summary
@@ -52,7 +52,11 @@ software freedoms and distribution; it is not itself a privacy or security guara
 
 ## Third parties
 
-AirEcho starts the separately installed `croc` program to transfer content. Depending on
+If `croc` isn't installed, AirEcho asks on first start to download it from its GitHub
+releases page. It contacts GitHub again only when you choose *Update* in Advanced → *croc*.
+GitHub then sees your IP address, as with any download.
+
+AirEcho starts the `croc` program to transfer content. Depending on
 your mode, transfer traffic goes directly over the local network, through a relay you
 configure, or through croc's default public relay. AirEcho does not control how an external
 relay operator handles connection data. Opening links, downloading releases, or filing an

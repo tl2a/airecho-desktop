@@ -34,6 +34,8 @@ struct Inner {
     queue: VecDeque<SendJob>,
     /// Last text received or sent — a clipboard change to exactly this is not a new copy.
     last_synced_text: Option<String>,
+    /// croc isn't downloaded yet (see `setup.rs`): nothing starts, files to send wait.
+    setup_pending: bool,
     /// A retry is scheduled while an incoming transfer finishes.
     retry_scheduled: bool,
 }
@@ -46,8 +48,19 @@ impl Transfers {
             sending: None,
             queue: VecDeque::new(),
             last_synced_text: None,
+            setup_pending: receiver::find_croc().is_none(),
             retry_scheduled: false,
         })))
+    }
+
+    pub fn setup_pending(&self) -> bool {
+        self.0.borrow().setup_pending
+    }
+
+    /// croc is available now: send files that were waiting for it, or start receiving.
+    pub fn finish_setup(&self) {
+        self.0.borrow_mut().setup_pending = false;
+        self.pump();
     }
 
     fn app(&self) -> Option<Application> {
@@ -61,7 +74,8 @@ impl Transfers {
         let Some(app) = self.app() else { return };
         {
             let inner = self.0.borrow();
-            if inner.receiver.is_some()
+            if inner.setup_pending
+                || inner.receiver.is_some()
                 || inner.sending.is_some()
                 || !inner.queue.is_empty()
                 || !crate::action_bool(&app, crate::ACTION_ENABLED)
@@ -186,15 +200,20 @@ impl Transfers {
     /// Works even while AirEcho is switched off — it's an explicit request.
     pub fn send_files(&self, files: Vec<PathBuf>) {
         let Some(app) = self.app() else { return };
+        if self.setup_pending() {
+            app.activate(); // shows the setup window, also when started just to send files
+        }
         let files: Vec<PathBuf> = files.into_iter().filter(|f| f.exists()).collect();
         if files.is_empty() {
             return;
         }
         let job = SendJob::Files(files);
         let message = format!("Sending {} — waiting for the receiver", job.describe());
-        println!("[sender] {message}");
-        notification::send_sending(&app, &message);
-        crate::show_toast(&app, &message);
+        if !self.setup_pending() {
+            println!("[sender] {message}");
+            notification::send_sending(&app, &message);
+            crate::show_toast(&app, &message);
+        }
         self.0.borrow_mut().queue.push_back(job);
         self.pump();
     }
@@ -204,6 +223,9 @@ impl Transfers {
         let Some(app) = self.app() else { return };
         {
             let inner = self.0.borrow();
+            if inner.setup_pending {
+                return; // finish_setup() calls pump() again
+            }
             if inner.sending.is_some() {
                 return; // its completion calls pump() again
             }

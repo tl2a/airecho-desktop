@@ -120,7 +120,8 @@ On macOS, `cargo run` doesn't start `target/debug/airecho` directly. The runner 
 `.cargo/config.toml` calls `scripts/macos-app.sh`, which on every run:
 
 1. copies the fresh binary into `~/Applications/AirEcho.app/Contents/MacOS/`
-   (with `data/macos/Info.plist`),
+   (with `data/macos/Info.plist`) and builds the Share Extension into `Contents/PlugIns/`
+   (`scripts/macos-share-extension.sh`),
 2. ad-hoc signs the bundle (`codesign --sign -`),
 3. registers it with LaunchServices (`lsregister`),
 4. starts AirEcho from inside the bundle — output still goes to your terminal.
@@ -157,7 +158,7 @@ cargo run
 cargo test
 ```
 
-Install `croc.exe` separately and add it to `PATH` to test transfers. Windows development
+AirEcho offers to download croc on first start if it is not on `PATH`. Windows development
 builds do not install the packaged File Explorer context-menu action; that action is added by
 the release installer. To build and smoke-test the x86_64 installer locally, use
 [`scripts/build-windows-installer.ps1`](../scripts/build-windows-installer.ps1) with Inno
@@ -236,11 +237,13 @@ doesn't see its own discovery broadcast. Test it with two devices on the same ne
 | No notifications on Linux | Run `./dev-install.sh`; on GNOME the `.desktop` file must be installed |
 | No notifications on macOS / not in Settings → Notifications | Start with `cargo run` (or the `.app`), not `target/debug/…`; allow notifications when asked |
 | No tray icon on GNOME | Install the AppIndicator extension |
-| `croc is not installed or not on PATH` toast | Install croc, or put it in one of the folders listed in the README |
+| `croc is missing — restart AirEcho to download it` toast | croc was removed while AirEcho was running; restart to get the download window |
+| Trying the first-start setup although croc is installed | `AIRECHO_IGNORE_SYSTEM_CROC=1 cargo run`; delete the downloaded croc to see it again ([receiver.md](receiver.md#getting-croc)) |
 | Copied text isn't sent | AirEcho on? Advanced → *Send Copied Text* on? Password-manager copies are skipped by design. GNOME/Wayland: AirEcho prefers XWayland; without XWayland the native Wayland watcher only works while focused |
 | "the receiver rejected the transfer" (croc: `peer error: refusing files`) | croc sends this for **any** error on the receiving side — its own output says which. Usual causes: a file name croc won't create (AirEcho renames those, see [sending.md](sending.md#file-names-croc-refuses)), or a receiver without `--yes` and no terminal (it declines). Text is never affected |
 | "Not delivered: nobody picked up …" | The other side isn't receiving with the same code/mode — or (Local mode) can't reach this machine; give it this machine's IP as *Sender IP* |
 | No *Send with AirEcho* in Finder | Start AirEcho once with `cargo run` (registers the service), then check System Settings → Keyboard → Keyboard Shortcuts → Services → Files and Folders |
+| No *AirEcho* in the macOS Share menu | Start AirEcho once, then enable it in System Settings → General → Login Items & Extensions → Sharing. `pluginkit -m -v -i in.tl2a.airEcho.ShareExtension` shows whether macOS knows it (`+` = enabled) and which copy of the app it uses. Apps in temporary folders are not picked up |
 | No *Send with AirEcho* in Nautilus | Install `nautilus-python` (Fedora) or `python3-nautilus` (Debian/Ubuntu), run `./dev-install.sh`, then restart Nautilus with `nautilus -q` |
 | No *Send with AirEcho* in Nemo | Run `./dev-install.sh`, then restart Nemo with `nemo -q` |
 | No *Send with AirEcho* in Thunar | Run `./dev-install.sh`, then restart Thunar with `thunar -q`; check `~/.config/Thunar/uca.xml` for the AirEcho action |

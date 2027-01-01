@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Share Extension bundle (see ShareExtension.m). scripts/macos-share-extension.sh copies
+  the versions and LSMinimumSystemVersion from the app's Info.plist.
+  The bundle id must start with the app's bundle id.
+-->
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>in.tl2a.airEcho.ShareExtension</string>
+  <key>CFBundleName</key>
+  <string>AirEcho</string>
+  <!-- The name in the Share menu -->
+  <key>CFBundleDisplayName</key>
+  <string>AirEcho</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>CFBundleExecutable</key>
+  <string>ShareExtension</string>
+  <key>CFBundlePackageType</key>
+  <string>XPC!</string>
+  <key>CFBundleSupportedPlatforms</key>
+  <array>
+    <string>MacOSX</string>
+  </array>
+  <key>CFBundleShortVersionString</key>
+  <string>0.1.0</string>
+  <key>CFBundleVersion</key>
+  <string>0.1.0</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>11.0</string>
+  <key>NSExtension</key>
+  <dict>
+    <key>NSExtensionPointIdentifier</key>
+    <string>com.apple.share-services</string>
+    <key>NSExtensionPrincipalClass</key>
+    <string>AirEchoShareViewController</string>
+    <key>NSExtensionAttributes</key>
+    <dict>
+      <!-- Offered only when everything shared is a file or folder on disk (not for web
+           pages or text selections) -->
+      <key>NSExtensionActivationRule</key>
+      <string>SUBQUERY(extensionItems, $item, $item.attachments.@count &gt;= 1 AND SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url").@count == $item.attachments.@count).@count == extensionItems.@count AND extensionItems.@count &gt;= 1</string>
+    </dict>
+  </dict>
+</dict>
+</plist>

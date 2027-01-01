@@ -12,13 +12,18 @@ use adw::gtk::Label;
 use gtk4::{gio, glib};
 
 mod clipboard;
+mod croc_install;
 mod croc_names;
+mod croc_update;
 #[cfg(target_os = "linux")]
 mod file_manager;
+#[cfg(target_os = "linux")]
+mod linux_intro;
 mod notification;
 mod process;
 mod receiver;
 mod sender;
+mod setup;
 mod tray;
 mod transfers;
 #[cfg(target_os = "macos")]
@@ -26,9 +31,15 @@ mod macos_bundle;
 #[cfg(target_os = "windows")]
 mod windows_bundle;
 #[cfg(target_os = "windows")]
+mod windows_context_menu;
+#[cfg(target_os = "windows")]
+mod windows_intro;
+#[cfg(target_os = "windows")]
 mod windows_instance;
 #[cfg(target_os = "macos")]
 mod macos_services;
+#[cfg(target_os = "macos")]
+mod macos_share;
 
 use receiver::RelayMode;
 use transfers::Transfers;
@@ -118,7 +129,30 @@ fn main() -> gtk4::glib::ExitCode {
         let transfers = transfers.clone();
         let clipboard_watch_status = clipboard_watch_status.clone();
         app.connect_activate(move |app| {
-            show_window(app);
+            show_window(app, &transfers);
+            if transfers.setup_pending() {
+                return; // the setup window activates the app again when croc is there
+            }
+            #[cfg(target_os = "macos")]
+            if app.windows().iter().any(|w| w.widget_name() == macos_share::INTRO_WINDOW_NAME) {
+                return; // so does the Share menu page when it is dismissed
+            }
+            #[cfg(target_os = "windows")]
+            if app
+                .windows()
+                .iter()
+                .any(|window| window.widget_name() == windows_intro::INTRO_WINDOW_NAME)
+            {
+                return; // so does the File Explorer page when it is dismissed
+            }
+            #[cfg(target_os = "linux")]
+            if app
+                .windows()
+                .iter()
+                .any(|window| window.widget_name() == linux_intro::INTRO_WINDOW_NAME)
+            {
+                return; // so does the file-manager page when it is dismissed
+            }
             let Some(window) = app
                 .windows()
                 .into_iter()
@@ -295,7 +329,6 @@ fn setup_app(app: &Application, transfers: &Transfers) {
 
     let tray: Rc<RefCell<Option<Tray>>> = Rc::new(RefCell::new(None));
     tray::install_menu_handler();
-    notification::init(); // macOS: permission prompt on first run
     #[cfg(target_os = "macos")]
     macos_services::register(); // Finder → Services → "Send with AirEcho"
 
@@ -362,14 +395,14 @@ fn setup_app(app: &Application, transfers: &Transfers) {
         });
     }
     app.add_action(&tray_action);
-    *tray.borrow_mut() = Some(Tray::new(app, action_bool(app, ACTION_ENABLED)));
 
     // ── app.show-window ───────────────────────────────────────────────────────
     let show_action = gio::SimpleAction::new(ACTION_SHOW_WINDOW, None);
     {
         let app_w = app.downgrade();
+        let transfers = transfers.clone();
         show_action.connect_activate(move |_, _| {
-            if let Some(app) = app_w.upgrade() { show_window(&app); }
+            if let Some(app) = app_w.upgrade() { show_window(&app, &transfers); }
         });
     }
     app.add_action(&show_action);
@@ -399,6 +432,14 @@ fn setup_app(app: &Application, transfers: &Transfers) {
 
     #[cfg(target_os = "linux")]
     file_manager::register_actions(app);
+
+    // ── app.open-share-settings — where the user turns on the Share menu entry ─
+    #[cfg(target_os = "macos")]
+    {
+        let action = gio::SimpleAction::new(macos_share::ACTION_OPEN_SHARE_SETTINGS, None);
+        action.connect_activate(|_, _| macos_share::open_settings());
+        app.add_action(&action);
+    }
 
     // ── Receiver settings: app.relay-mode / relay-address / relay-password / receive-code ──
     // Stateful string actions: the Advanced page reads them for its initial values and
@@ -453,8 +494,29 @@ fn setup_app(app: &Application, transfers: &Transfers) {
     }
     app.add_action(&send_files_action);
 
-    // AirEcho starts enabled → start receiving right away (Local mode by default)
-    transfers.start_receiving();
+    // ── Tray, notifications, receiving — right away, or once setup has downloaded croc ──
+    // AirEcho starts enabled, so it receives from here on (Local mode by default)
+    let start = {
+        let tray = tray.clone();
+        let transfers = transfers.clone();
+        let app_w = app.downgrade();
+        move || {
+            let Some(app) = app_w.upgrade() else { return };
+            *tray.borrow_mut() = Some(Tray::new(&app, action_bool(&app, ACTION_ENABLED)));
+            notification::init(); // macOS: permission prompt on first run
+            transfers.finish_setup();
+        }
+    };
+    if transfers.setup_pending() {
+        let finish_action = gio::SimpleAction::new(setup::ACTION_FINISH_SETUP, None);
+        finish_action.connect_activate(move |action, _| {
+            action.set_enabled(false); // once
+            start();
+        });
+        app.add_action(&finish_action);
+    } else {
+        start();
+    }
 
     {
         let transfers = transfers.clone();
@@ -467,7 +529,8 @@ fn setup_app(app: &Application, transfers: &Transfers) {
 
 // ── Window ─────────────────────────────────────────────────────────────────────
 
-fn show_window(app: &Application) {
+/// Shows the main window — or first setup/onboarding pages when needed.
+fn show_window(app: &Application, transfers: &Transfers) {
     #[cfg(target_os = "macos")]
     macos_bundle::set_dock_icon_visible(true);
 
@@ -475,7 +538,24 @@ fn show_window(app: &Application) {
         .windows()
         .into_iter()
         .next()
-        .unwrap_or_else(|| build_ui(app).upcast());
+        .unwrap_or_else(|| {
+            if transfers.setup_pending() {
+                return setup::build_window(app).upcast();
+            }
+            #[cfg(target_os = "macos")]
+            if macos_share::intro_pending() {
+                return macos_share::build_intro_window(app).upcast();
+            }
+            #[cfg(target_os = "windows")]
+            if let Some(kind) = windows_intro::pending_intro() {
+                return windows_intro::build_intro_window(app, kind).upcast();
+            }
+            #[cfg(target_os = "linux")]
+            if linux_intro::intro_pending() {
+                return linux_intro::build_intro_window(app).upcast();
+            }
+            build_ui(app).upcast()
+        });
     window.present();
     #[cfg(target_os = "macos")]
     macos_bundle::activate_application();
@@ -492,6 +572,9 @@ fn build_ui(app: &Application) -> ApplicationWindow {
     let tray_row: SwitchRow         = builder.object("tray_row").expect("tray_row");
     let send_clipboard_row: SwitchRow =
         builder.object("send_clipboard_row").expect("send_clipboard_row");
+    #[cfg(target_os = "windows")]
+    let windows_context_menu_row: SwitchRow =
+        builder.object("windows_context_menu_row").expect("windows_context_menu_row");
     let relay_mode_row: ComboRow    = builder.object("relay_mode_row").expect("relay_mode_row");
     let relay_address_row: EntryRow = builder.object("relay_address_row").expect("relay_address_row");
     let relay_password_row: PasswordEntryRow =
@@ -551,6 +634,31 @@ fn build_ui(app: &Application) -> ApplicationWindow {
 
     // ── Advanced: receive settings ────────────────────────────────────────────
     save_to_row.set_subtitle(&receiver::display_path(&receiver::default_out_dir()));
+
+    // Share menu entry (macOS): on or off is up to System Settings, so look again whenever
+    // the user comes back to the window
+    #[cfg(target_os = "macos")]
+    if macos_share::is_available() {
+        let row: ActionRow = builder.object("share_menu_row").expect("share_menu_row");
+        row.set_visible(true);
+        let update = move || {
+            let row = row.clone();
+            glib::spawn_future_local(async move {
+                let enabled = gio::spawn_blocking(macos_share::is_enabled).await.unwrap_or(false);
+                row.set_subtitle(if enabled {
+                    "On · right-click a file in Finder and choose Share… → AirEcho"
+                } else {
+                    "Off · turn on AirEcho under Sharing in System Settings"
+                });
+            });
+        };
+        update();
+        window.connect_is_active_notify(move |window| {
+            if window.is_active() {
+                update();
+            }
+        });
+    }
 
     // Relay mode — combo index ↔ RELAY_MODES; each mode shows only its own rows
     let update_relay_rows = {
@@ -621,6 +729,54 @@ fn build_ui(app: &Application) -> ApplicationWindow {
             }
         });
     }
+
+    #[cfg(target_os = "windows")]
+    {
+        let available = match windows_context_menu::is_available() {
+            Ok(available) => available,
+            Err(error) => {
+                eprintln!("[windows] failed to check File Explorer integration support: {error}");
+                false
+            }
+        };
+        windows_context_menu_row.set_visible(available);
+        if available {
+            match windows_context_menu::is_enabled() {
+                Ok(enabled) => windows_context_menu_row.set_active(enabled),
+                Err(error) => eprintln!(
+                    "[windows] failed to check File Explorer integration state: {error}"
+                ),
+            }
+            let toast = toast_overlay.clone();
+            let resetting = Rc::new(Cell::new(false));
+            let resetting_in = resetting.clone();
+            windows_context_menu_row.connect_active_notify(move |row| {
+                if resetting_in.get() {
+                    return;
+                }
+                match windows_context_menu::set_enabled(row.is_active()) {
+                    Ok(()) => {
+                        let message = if row.is_active() {
+                            "Added Send with AirEcho to File Explorer"
+                        } else {
+                            "Removed Send with AirEcho from File Explorer"
+                        };
+                        toast.add_toast(Toast::new(message));
+                    }
+                    Err(error) => {
+                        resetting_in.set(true);
+                        row.set_active(!row.is_active());
+                        resetting_in.set(false);
+                        toast.add_toast(Toast::new(&format!(
+                            "Could not update the File Explorer integration: {error}"
+                        )));
+                    }
+                }
+            });
+        }
+    }
+
+    croc_update::setup_row(&builder);
 
     tray_row.set_active(action_bool(app, ACTION_TRAY));
     {

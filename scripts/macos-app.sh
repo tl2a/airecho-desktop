@@ -29,6 +29,8 @@ refresh_bundle() {
     # A copy, not a symlink: the bundle must contain the real executable to be signed
     rm -f "$APP/Contents/MacOS/airecho"
     cp "$binary" "$APP/Contents/MacOS/airecho"
+    # "AirEcho" in the Share menu (off until enabled in System Settings, see docs/sending.md)
+    "$REPO_ROOT/scripts/macos-share-extension.sh" "$APP"
     # Unsigned apps are refused notification permission; ad-hoc signing is enough
     codesign --force --sign - --identifier "$APP_ID" "$APP" 2>/dev/null
     "$LSREGISTER" -f "$APP"

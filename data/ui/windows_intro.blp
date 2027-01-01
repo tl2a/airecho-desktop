@@ -1,0 +1,69 @@
+using Gtk 4.0;
+using Adw 1;
+
+// Shown once when File Explorer integration is available in a Windows install.
+Adw.ApplicationWindow windows_intro_window {
+  name: "windows-intro";
+  title: _("AirEcho");
+  icon-name: "in.tl2a.airEcho";
+  default-width: 520;
+  default-height: 560;
+  width-request: 360;
+  height-request: 294;
+
+  content: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-title: false;
+    }
+
+    content: Adw.StatusPage {
+      title: _("Send Files from File Explorer");
+      description: _("Send files directly from File Explorer with AirEcho.");
+
+      child: Adw.Clamp {
+        maximum-size: 440;
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 24;
+
+          Adw.PreferencesGroup store_integration_group {
+            title: _("Turn It On");
+            visible: false;
+
+            Adw.ActionRow {
+              title: _("Open the Advanced tab");
+              subtitle: _("Under Send, enable File Explorer Integration. You can turn it off there at any time.");
+            }
+
+            Adw.ActionRow {
+              title: _("Then right-click a file or folder");
+              subtitle: _("Choose “Send with AirEcho” to send it.");
+            }
+          }
+
+          Adw.PreferencesGroup installer_integration_group {
+            title: _("Ready to Use");
+            visible: false;
+
+            Adw.ActionRow {
+              title: _("Right-click a file or folder in File Explorer");
+              subtitle: _("Choose “Send with AirEcho” to send it. The Windows installer adds this menu item automatically.");
+            }
+          }
+
+          Gtk.Button continue_button {
+            label: _("Continue to AirEcho");
+            halign: center;
+
+            styles [
+              "pill",
+              "suggested-action",
+            ]
+          }
+        }
+      };
+    };
+  };
+}

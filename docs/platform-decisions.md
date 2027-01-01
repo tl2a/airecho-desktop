@@ -170,12 +170,19 @@ skip copies marked private by password managers, and make *Send Copied Text* a s
 ### Sending files from the file manager
 
 **macOS.** The Finder *Share* menu only lists *Share Extensions*: a separate sandboxed
-`.appex` built with Xcode, signed and embedded in the app. **Decision:** a **Service**
-instead — `NSServices` in Info.plist plus a provider object (`src/macos_services.rs`) — which
+`.appex` embedded in the app, which macOS leaves off until the user enables it.
+**Decision:** ship one (`data/macos/share-extension/`) that only opens the shared files with
+its containing app through `NSWorkspace`. It is a single Objective-C file built with `clang`
+(no Xcode project), and ad-hoc signing is enough. There is deliberately no custom URL scheme
+or App Group: a web page could call a URL scheme to send files, and App Groups are tied to a
+developer team. AirEcho only explains the switch
+and opens System Settings; it doesn't flip it with `pluginkit -e use`, because macOS leaves
+that choice to the user. Also keep a **Service**, because it works without enabling anything:
+`NSServices` in Info.plist plus a provider object (`src/macos_services.rs`)
 puts *Send with AirEcho* in Finder's right-click *Quick Actions / Services* menu, and
 `CFBundleDocumentTypes` (`public.item`, rank *Alternate*) for *Open With → AirEcho*.
 GTK's macOS backend delivers LaunchServices "open" requests to `GApplication::open` in the
-**running** process, so both end in the same code. Verified on macOS 26 with
+**running** process, so all three end in the same code. Verified on macOS 26 with
 `open -a` and `NSPerformService`.
 
 **macOS: no single-instance via GApplication.** GApplication finds a running instance over
@@ -237,8 +244,15 @@ Details: [releasing.md](releasing.md).
   source, because Homebrew has no Intel GTK bottles and MacPorts' binaries are `+x11`.
   The `.dmg` needs the macOS version it was built on (15).
 - **Self-contained bundles, croc excluded.** GTK, libadwaita and their data ship inside
-  the `.app`, AppImage, and Windows installers. croc stays a requirement users install
-  themselves.
+  the `.app`, AppImage, and Windows installers. croc is downloaded on first start
+  if it isn't installed.
+- **Latest croc, not a pinned version.** Users get croc's fixes without an AirEcho release,
+  but AirEcho parses croc's output, so a new croc can break it. Run the end-to-end tests
+  against new croc releases (last checked: 11.7.5). The checksum comes from the same GitHub
+  release as the archive: it detects damaged downloads, not a compromised release.
+- **croc updates only on request.** Advanced → *croc* → *Update*, and only for the croc AirEcho
+  downloaded: an installed one belongs to the user or their package manager. Not automatic,
+  because a new croc can break AirEcho's parsing.
 - **Ubuntu/Fedora native packages.** `.deb` and `.rpm` packages use the system GTK and
   libadwaita libraries, and declare their minimum versions. They are built on Ubuntu 26.04
   and Fedora 45, matching the GTK 4.22 / libadwaita 1.9 crate requirements.

@@ -1,0 +1,81 @@
+using Gtk 4.0;
+using Adw 1;
+
+// macOS, shown once before the main window: how to send files from Finder, and that the
+// Share menu entry is up to the user (src/macos_share.rs).
+Adw.ApplicationWindow share_intro_window {
+  name: "share-intro";
+  title: _("AirEcho");
+  icon-name: "in.tl2a.airEcho";
+  default-width: 520;
+  default-height: 700;
+  width-request: 360;
+  height-request: 294;
+
+  content: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-title: false;
+    }
+
+    content: Adw.StatusPage {
+      title: _("Send Files from Finder");
+      description: _("AirEcho adds itself to Finder’s right-click menu.");
+
+      child: Adw.Clamp {
+        maximum-size: 440;
+
+        Gtk.Box {
+          orientation: vertical;
+          spacing: 24;
+
+          Adw.PreferencesGroup {
+            title: _("Ready to Use");
+
+            Adw.ActionRow {
+              title: _("Send with AirEcho");
+              subtitle: _("Right-click files or folders in Finder and look under Services.");
+            }
+
+            Adw.ActionRow {
+              title: _("Open With AirEcho");
+              subtitle: _("Right-click and choose Open With → AirEcho. This sends the files too.");
+            }
+          }
+
+          Adw.PreferencesGroup {
+            title: _("Optional");
+
+            Adw.ActionRow {
+              title: _("Share with AirEcho");
+              subtitle: _("Right-click and choose Share… → AirEcho. macOS lets only you turn this on. In System Settings, find Sharing in the Extensions list and switch on AirEcho.");
+            }
+          }
+
+          Gtk.Box {
+            orientation: vertical;
+            spacing: 12;
+            halign: center;
+
+            Gtk.Button settings_button {
+              label: _("Open System Settings");
+
+              styles [
+                "pill",
+                "suggested-action",
+              ]
+            }
+
+            Gtk.Button not_now_button {
+              label: _("Not Now");
+
+              styles [
+                "pill",
+              ]
+            }
+          }
+        }
+      };
+    };
+  };
+}

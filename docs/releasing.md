@@ -27,8 +27,9 @@ started by hand (*Actions → Release → Run workflow*).
 
 ## What's in a release
 
-**croc is not bundled.** Users install it themselves; AirEcho finds it on `PATH` and in the
-usual install folders (`receiver::find_croc`). The release notes say so.
+**croc is not bundled.** AirEcho uses an installed croc if it finds one
+(`receiver::find_croc`), and otherwise downloads the latest release on first start
+(`src/croc_install.rs`, [receiver.md](receiver.md#getting-croc)).
 
 ### Linux native packages
 
@@ -43,9 +44,8 @@ usual install folders (`receiver::find_croc`). The release notes say so.
 - The `.deb` declares shared-library dependencies automatically and requires the GTK and
   libadwaita package versions above. RPM shared-library requirements are discovered during
   package generation and minimum GTK/libadwaita package versions are also declared.
-- `croc` remains a separate prerequisite and is not required by the package manager,
-  because it is not consistently available under the same package name in both
-  distributions. AirEcho reports a clear error if it is missing.
+- `croc` is not a package dependency, because it is not consistently available under the
+  same package name in both distributions. AirEcho downloads it on first start if missing.
 - For local install tests without changing the host system, see
   [Testing Linux packages in containers](linux-package-testing.md).
 
@@ -64,7 +64,7 @@ usual install folders (`receiver::find_croc`). The release notes say so.
   associate toast notifications with AirEcho and its executable icon.
 - Windows builds use the GUI subsystem and suppress console windows for background `croc`
   processes.
-- `croc.exe` remains a separate prerequisite and is not bundled.
+- `croc.exe` is not bundled; AirEcho downloads it on first start if it is missing.
 - Both Windows jobs upload their installer as a workflow artifact on every run and include
   it in new GitHub releases.
 
@@ -98,52 +98,15 @@ the identity manifest and uses the Windows package identity API, so the package 
 need to be installed. The x64 and ARM64 packages should report the same PFN when built with
 the same identity.
 
-#### Temporary File Explorer integration
+#### Store File Explorer integration
 
-For a temporary Store-user workaround, install the menu with:
-
-```powershell
-irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1 | iex
-```
-
-Remove the menu before uninstalling the Store package:
-
-```powershell
-irm https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1 | iex
-```
-
-These commands execute the downloaded script immediately; use them only if you trust the
-repository and its current contents. To inspect the install script first, download it:
-
-```powershell
-$uri = "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu.ps1"
-$scriptPath = Join-Path $env:TEMP "windows-msix-context-menu.ps1"
-irm $uri | Set-Content -LiteralPath $scriptPath -Encoding UTF8
-notepad.exe $scriptPath
-```
-
-After inspecting it, run the install script without arguments:
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath
-```
-
-The remove helper can also be downloaded and inspected before running:
-
-```powershell
-$removeScriptPath = Join-Path $env:TEMP "windows-msix-context-menu-remove.ps1"
-irm "https://raw.githubusercontent.com/tl2a/airecho-desktop/main/scripts/windows-msix-context-menu-remove.ps1" |
-    Set-Content -LiteralPath $removeScriptPath -Encoding UTF8
-notepad.exe $removeScriptPath
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File $removeScriptPath
-```
-
-The helper registers the same per-user static Explorer verb as the Inno installer and
-activates the installed MSIX by its AppUserModelID. It does not change or rebuild the
-package. It uses the package's square logo for the menu icon and removes its per-user icon
-copy when unregistered. This is an opt-in registry workaround, not a package-managed
-extension; the eventual integrated solution should use the MSIX `FileExplorerContextMenus`
-extension and a COM `IExplorerCommand` handler.
+The MSIX manifest declares the `AirEcho.Send.exe` app execution alias. In the installed
+Store app, **Advanced → Send → File Explorer Integration** opt-in registers a per-user
+Explorer verb targeting that package-managed alias and copies the package's square logo
+into the user's local app data for the menu icon. Turning the switch off removes the verb
+and copied icon; users should turn it off before uninstalling, because this interim
+registry entry is external to MSIX package lifecycle. The final package-managed solution
+would use `FileExplorerContextMenus` with a COM `IExplorerCommand` handler.
 
 The output is unsigned for Partner Center submission; the Store signs the package after
 certification. Packages intended for sideloading or distribution outside the Store need to
@@ -172,6 +135,10 @@ is not included in the MSIX package and needs a separate packaged-app integratio
   bundle's `Info.plist`. Launch Services registers the app on first launch; if the Service
   does not appear afterward, check System Settings → Keyboard → Keyboard Shortcuts → Services
   → Files and Folders.
+- The Share menu entry is `Contents/PlugIns/ShareExtension.appex`, built and signed by
+  `scripts/macos-share-extension.sh` before the app itself is signed. Don't sign the app with
+  `codesign --deep --force`: that drops the extension's sandbox entitlement and macOS won't
+  load it. Users enable it in System Settings → General → Login Items & Extensions → Sharing.
 - **Minimum macOS** = the build machine's major version (`LSMinimumSystemVersion` is set
   from `sw_vers`): Homebrew bottles and MacPorts builds target the OS they're built on. On
   the `macos-15` runners that's macOS 15.

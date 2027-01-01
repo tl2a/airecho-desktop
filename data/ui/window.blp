@@ -195,6 +195,28 @@ Adw.ApplicationWindow window {
                   accessible-role: presentation;
                 }
               }
+
+              // Windows Store package only; shown by build_ui().
+              Adw.SwitchRow windows_context_menu_row {
+                title: _("File Explorer Integration");
+                subtitle: _("Add or remove “Send with AirEcho” for files and folders in File Explorer");
+                active: false;
+                visible: false;
+              }
+
+              // macOS only, shown by build_ui()
+              Adw.ActionRow share_menu_row {
+                title: _("Share Menu");
+                activatable: true;
+                visible: false;
+                action-name: "app.open-share-settings";
+
+                [suffix]
+                Gtk.Image {
+                  icon-name: "go-next-symbolic";
+                  accessible-role: presentation;
+                }
+              }
             }
 
             Adw.PreferencesGroup {
@@ -204,6 +226,25 @@ Adw.ApplicationWindow window {
                 title: _("Show in System Tray");
                 subtitle: _("Keep AirEcho running in the background when the window is closed");
                 active: true;
+              }
+            }
+
+            // Only visible if AirEcho downloaded croc itself (src/croc_update.rs)
+            Adw.PreferencesGroup croc_group {
+              title: _("croc");
+              description: _("The tool AirEcho downloaded to send and receive.");
+              visible: false;
+
+              // Subtitle is set from Rust: version, progress or error
+              Adw.ActionRow croc_row {
+                title: _("Version");
+
+                [suffix]
+                Gtk.Button croc_update_button {
+                  label: _("Update");
+                  tooltip-text: _("Get the latest croc from GitHub");
+                  valign: center;
+                }
               }
             }
           };
